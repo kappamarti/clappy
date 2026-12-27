@@ -5,8 +5,11 @@ const Tasti = (() => {
     1: '.,?!\'"-()1', 2: 'abcàáä2', 3: 'defèé3', 4: 'ghiìí4', 5: 'jkl5', 6: 'mnoòóöñ6',
     7: 'pqrs7', 8: 'tuvùúü8', 9: 'wxyz9', 0: ' 0', '*': '@/:;_&%€+=#*',
   };
-  const MODI = ['abc', 'ABC', '123'];
-  let audio = null, modo = 0, ultimo = null;
+  // Abc = maiuscola automatica. Le parole segrete sono sempre maiuscole.
+  const MODI = ['Abc', 'abc', 'ABC', '123'], MODI_PAROLA = ['ABC', '123'];
+  // Dove va la maiuscola automatica: a inizio frase, oppure a inizio di ogni nome.
+  const INIZIO = { frasi: /(^|[.!?]\s+|\n\s*)$/, nomi: /(^|\s)$/ };
+  let audio = null, modo = 'Abc', ultimo = null;
   let muto = false;
   try { muto = localStorage.getItem('clappy-muto') === '1'; } catch { /* memoria bloccata */ }
 
@@ -62,24 +65,35 @@ const Tasti = (() => {
     audio = null;
   }
 
+  const soloMaiuscole = (campo) => campo.dataset.maiuscole === 'tutto';
+  function modoDi(campo) {
+    return soloMaiuscole(campo) && modo !== '123' ? 'ABC' : modo;
+  }
+  const annunciaModo = (campo) =>
+    document.dispatchEvent(new CustomEvent('modo', { detail: modoDi(campo) }));
+
   function scrivi(campo, tasto) {
     if (tasto === '#') {
-      modo = (modo + 1) % MODI.length;
+      const giroModi = soloMaiuscole(campo) ? MODI_PAROLA : MODI;
+      modo = giroModi[(giroModi.indexOf(modoDi(campo)) + 1) % giroModi.length];
       ultimo = null;
-      document.dispatchEvent(new CustomEvent('modo', { detail: MODI[modo] }));
+      annunciaModo(campo);
       return;
     }
+    const attuale = modoDi(campo);
     const giro = LETTERE[tasto], ora = Date.now();
     if (!giro) return;
     let inizio = campo.selectionStart, fine = campo.selectionEnd, i = 0;
-    if (modo !== 2 && ultimo && ultimo.campo === campo && ultimo.tasto === tasto
+    if (attuale !== '123' && ultimo && ultimo.campo === campo && ultimo.tasto === tasto
         && ora - ultimo.ora < 1000 && inizio === fine && campo.value.length === ultimo.lunghezza
         && inizio === ultimo.pos) {
       i = (ultimo.i + 1) % giro.length;
       inizio -= 1;
     } else if (campo.maxLength > 0 && campo.value.length - (fine - inizio) >= campo.maxLength) return;
-    let c = modo === 2 ? tasto : giro[i];
-    if (modo === 1) c = c.toUpperCase();
+    let c = attuale === '123' ? tasto : giro[i];
+    const automatica = attuale === 'Abc'
+      && (INIZIO[campo.dataset.maiuscole] ?? INIZIO.frasi).test(campo.value.slice(0, inizio));
+    if (attuale === 'ABC' || automatica) c = c.toUpperCase();
     campo.setRangeText(c, inizio, fine, 'end');
     ultimo = { campo, tasto, i, ora, pos: campo.selectionStart, lunghezza: campo.value.length };
     campo.dispatchEvent(new Event('input', { bubbles: true }));
@@ -126,7 +140,7 @@ const Tasti = (() => {
   });
 
   return {
-    scrivi, cancella, suoneria, click, accensione, audioPronto, zitto,
+    scrivi, cancella, annunciaModo, suoneria, click, accensione, audioPronto, zitto,
     get muto() { return muto; },
     cambiaMuto() {
       muto = !muto;

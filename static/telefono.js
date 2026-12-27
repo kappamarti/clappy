@@ -48,7 +48,7 @@ function scegli(i) {
 
 async function apri(nome) {
   if (nome === 'chat') mostra('chat');
-  else if (nome === 'scrivi') { mostra('scrivi'); testo.focus(); }
+  else if (nome === 'scrivi') { mostra('scrivi'); Tasti.annunciaModo(testo); testo.focus(); }
   else if (nome === 'foto') file.click();
   else if (nome === 'controllo') mostra('controllo');
   else if (nome === 'suoni') { Tasti.cambiaMuto(); scriviSuoni(); }
@@ -296,7 +296,10 @@ testo.addEventListener('input', () => {
   $('errore').textContent = '';
   aggiornaTasti();
 });
-document.addEventListener('modo', (e) => { $('modo').textContent = e.detail; });
+document.addEventListener('modo', (e) => {
+  $('modo').textContent = e.detail;
+  if (schermo === 'controllo') $('titolo').textContent = 'Controllo: ' + e.detail;
+});
 
 let urlFoto = null;
 function allega(nuova) {
@@ -309,7 +312,7 @@ function allega(nuova) {
 $('allega').addEventListener('click', () => { if (!invioInCorso) file.click(); });
 $('togli').addEventListener('click', () => { if (!invioInCorso) allega(null); });
 file.addEventListener('change', () => {
-  if (file.files[0]) { $('errore').textContent = ''; allega(file.files[0]); mostra('scrivi'); }
+  if (file.files[0]) { $('errore').textContent = ''; allega(file.files[0]); mostra('scrivi'); Tasti.annunciaModo(testo); }
   file.value = '';
 });
 testo.addEventListener('paste', (e) => {
@@ -381,6 +384,9 @@ async function salvaControllo() {
   }
 }
 if (ADMIN) {
+  $('controllo').addEventListener('focusin', (e) => {
+    if (e.target.matches('input')) Tasti.annunciaModo(e.target);
+  });
   $('controllo').addEventListener('submit', (e) => { e.preventDefault(); salvaControllo(); });
   $('controllo').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); salvaControllo(); }

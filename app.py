@@ -138,6 +138,14 @@ def create_app(dati=None):
         if con is not None:
             con.close()
 
+    @app.url_defaults
+    def versione_dei_file(endpoint, valori):
+        """Dopo un aggiornamento il telefono scarica subito i file nuovi."""
+        if endpoint == "static" and "filename" in valori:
+            percorso = Path(app.static_folder) / valori["filename"]
+            if percorso.is_file():
+                valori["v"] = int(percorso.stat().st_mtime)
+
     @app.before_request
     def carica_utente():
         g.io = None
