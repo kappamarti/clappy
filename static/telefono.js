@@ -1,7 +1,6 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
 const ALTRO = $('app').dataset.altro;
-const INCHIOSTRO = [28, 40, 8];
 const ATTESA_VISIBILE = 3000, ATTESA_NASCOSTA = 20000;
 
 const chat = document.querySelector('.chat'), testo = $('testo'), file = $('file');
@@ -60,6 +59,8 @@ const scriviSuoni = () => { $('voce-suoni').textContent = 'Suoni: ' + (Tasti.mut
 voci.forEach((v, i) => v.addEventListener('click', () => { Tasti.click(); scegli(i); apri(v.dataset.voce); }));
 
 document.addEventListener('tasto', ({ detail: t }) => {
+  if (t === 'chiudi') { mostra('home'); return; }
+  if (t === 'chiama') { if (schermo === 'scrivi') invia(); else apri('scrivi'); return; }
   if (schermo === 'home') {
     if (t === 'ok') mostra(nonLetti ? 'chat' : 'menu');
     else if (t === 'indietro') apri('scrivi');
@@ -178,19 +179,14 @@ function conLink(dove, stringa) {
 function spunte(m) {
   const stato = m.id <= letto ? 'letto' : m.id <= consegnato ? 'consegnato' : 'inviato';
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 12 6');
+  svg.setAttribute('viewBox', '0 0 19 11');
   svg.setAttribute('class', 'spunte ' + stato);
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', stato);
   svg.dataset.id = m.id;
-  const segno = [[0, 3], [1, 4], [2, 5], [3, 4], [4, 3], [5, 2], [6, 1]];
-  for (const dx of stato === 'inviato' ? [5] : [0, 5]) {
-    for (const [x, y] of segno) {
-      const r = document.createElementNS(NS, 'rect');
-      for (const [k, v] of Object.entries({ x: x + dx, y: y - 1, width: 1, height: 2 })) r.setAttribute(k, v);
-      svg.append(r);
-    }
-  }
+  const segno = document.createElementNS(NS, 'path');
+  segno.setAttribute('d', stato === 'inviato' ? 'M7 6l3.5 3.5L18 2' : 'M1 6l3.500 3.500L12 2M8.500 8.500l1 1L17.500 2');
+  svg.append(segno);
   return svg;
 }
 
@@ -223,17 +219,22 @@ function creaMessaggio(m, quando) {
   const div = el('div', 'msg' + (m.mio ? ' mio' : ''));
   div.dataset.id = m.id;
   if (m.foto) {
-    const b = el('button', 'foto'), tela = el('canvas');
+    const b = el('button', 'foto'), img = el('img');
     b.type = 'button';
-    b.setAttribute('aria-label', 'Apri la foto a colori');
-    b.append(tela);
+    b.setAttribute('aria-label', 'Ingrandisci la foto');
+    img.alt = '';
+    // Quando la foto si carica la chat si allunga: resta in fondo se lo eri.
+    img.addEventListener('load', () => {
+      if (chat.scrollHeight - chat.scrollTop - chat.clientHeight < img.offsetHeight + 60) chat.scrollTop = chat.scrollHeight;
+    });
+    img.src = m.foto;
+    b.append(img);
     b.addEventListener('click', () => {
       Tasti.click();
       posizioneChat = chat.scrollTop;
       $('foto-grande').src = m.foto;
       mostra('visore');
     });
-    retina(m.foto, tela, 112);
     div.append(b);
   }
   if (m.testo) { const p = el('p', 'corpo'); conLink(p, m.testo); div.append(p); }
@@ -261,42 +262,6 @@ $('precedenti').addEventListener('click', async () => {
   } catch { senzaRete(true); }
 });
 
-/* Foto a 1 bit con retino di Bayer, come su un vero LCD. */
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-async function retina(url, tela, lato) {
-  // Riserva subito lo spazio, cosi' la conversazione non salta.
-  tela.width = tela.height = lato;
-  tela.style.width = lato * 2 + 'px';
-  const img = new Image();
-  img.src = url;
-  try { await img.decode(); } catch { return; }
-  const eraInFondo = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 60;
-  const scala = lato / Math.max(img.naturalWidth, img.naturalHeight);
-  const w = Math.max(1, Math.round(img.naturalWidth * scala));
-  const h = Math.max(1, Math.round(img.naturalHeight * scala));
-  tela.width = w;
-  tela.height = h;
-  tela.style.width = w * 2 + 'px';
-  const c = tela.getContext('2d');
-  c.imageSmoothingQuality = 'high';
-  c.drawImage(img, 0, 0, w, h);
-  const d = c.getImageData(0, 0, w, h), p = d.data;
-  const luci = new Float32Array(w * h);
-  for (let i = 0; i < luci.length; i++) {
-    const a = p[i * 4 + 3] / 255;
-    luci[i] = (p[i * 4] * 0.3 + p[i * 4 + 1] * 0.59 + p[i * 4 + 2] * 0.11) * a + 255 * (1 - a);
-  }
-  // Allarga il contrasto fra il 2% piu' scuro e il 2% piu' chiaro.
-  const ord = luci.slice().sort(), lo = ord[Math.floor(ord.length * 0.02)], hi = ord[Math.floor(ord.length * 0.98)];
-  for (let i = 0; i < luci.length; i++) {
-    const l = hi - lo > 20 ? (luci[i] - lo) / (hi - lo) : luci[i] / 255;
-    const soglia = (BAYER[(Math.floor(i / w) % 4) * 4 + (i % w) % 4] + 0.5) / 16;
-    p.set([...INCHIOSTRO, l < soglia ? 255 : 0], i * 4);
-  }
-  c.putImageData(d, 0, 0);
-  if (eraInFondo) chat.scrollTop = chat.scrollHeight;
-}
-
 /* ---------- Scrittura ---------- */
 testo.addEventListener('input', () => {
   $('contatore').textContent = testo.value.length;
@@ -311,7 +276,7 @@ function allega(nuova) {
   if (urlFoto) URL.revokeObjectURL(urlFoto);
   urlFoto = nuova && URL.createObjectURL(nuova);
   $('allegato').hidden = !nuova;
-  if (nuova) retina(urlFoto, $('anteprima'), 40);
+  if (nuova) $('anteprima').src = urlFoto;
 }
 $('allega').addEventListener('click', () => { if (!invioInCorso) file.click(); });
 $('togli').addEventListener('click', () => { if (!invioInCorso) allega(null); });

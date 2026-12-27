@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block lcd %}
 <section class="schermo home" data-schermo="home">
+  <svg class="fiore" aria-hidden="true"><use href="#fiore"/></svg>
   <p class="operatore">{{ io.nome }}</p>
   <p class="ora" id="ora"></p>
   <p id="data"></p>
@@ -19,7 +20,7 @@
 </section>
 <section class="schermo scrivi" data-schermo="scrivi" hidden>
   <div class="barra"><span id="modo">abc</span><button type="button" id="allega">+ Foto</button><span id="contatore">0</span></div>
-  <div class="allegato" id="allegato" hidden><canvas id="anteprima"></canvas><button type="button" id="togli">Togli</button></div>
+  <div class="allegato" id="allegato" hidden><img id="anteprima" alt="Foto da inviare"><button type="button" id="togli">Togli</button></div>
   <textarea id="testo" maxlength="2000" aria-label="Messaggio" placeholder="Scrivi..."></textarea>
   <p id="errore" role="alert"></p>
 </section>

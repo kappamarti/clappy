@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#22345f">
+  <meta name="theme-color" content="#e67abc">
   <title>CLAPPY</title>
   <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
   <link rel="icon" href="{{ url_for('static', filename='icona-192.png') }}">
@@ -12,8 +12,14 @@
 </head>
 <body>
 <main class="telefono">
-  <div class="testa"><span class="altoparlante"></span><span class="marca">CLAPPY</span></div>
-  <div class="cornice">
+  <svg hidden><defs>
+    <symbol id="cuore" viewBox="0 0 24 24"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></symbol>
+    <symbol id="stella" viewBox="0 0 24 24"><path d="m12 2 3 7 7 .6-5.400 4.800L18.300 22 12 18l-6.300 4 1.700-7.600L2 9.600 9 9z"/></symbol>
+    <symbol id="fiore" viewBox="0 0 24 24"><circle cx="12" cy="6" r="4.300"/><circle cx="18" cy="10.500" r="4.300"/><circle cx="15.700" cy="17.500" r="4.300"/><circle cx="8.300" cy="17.500" r="4.300"/><circle cx="6" cy="10.500" r="4.300"/><circle cx="12" cy="12.500" r="4"/></symbol>
+  </defs></svg>
+  <svg class="laccetto" viewBox="0 0 170 430" aria-hidden="true"><circle cx="168" cy="14" r="11" fill="#f58fc0"/><circle cx="165" cy="10" r="2.6" fill="#fff" opacity=".7"/><circle cx="164" cy="32" r="10" fill="#f58fc0"/><circle cx="161" cy="28" r="2.6" fill="#fff" opacity=".7"/><circle cx="158" cy="50" r="10" fill="#fff0f6"/><circle cx="155" cy="46" r="2.6" fill="#fff" opacity=".7"/><circle cx="152" cy="69" r="10" fill="#f58fc0"/><circle cx="149" cy="65" r="2.6" fill="#fff" opacity=".7"/><circle cx="143" cy="87" r="10" fill="#dcebb0"/><circle cx="140" cy="83" r="2.6" fill="#fff" opacity=".7"/><circle cx="132" cy="105" r="11" fill="#ef6fae"/><circle cx="129" cy="101" r="2.6" fill="#fff" opacity=".7"/><circle cx="119" cy="124" r="10" fill="#a9cdea"/><circle cx="116" cy="120" r="2.6" fill="#fff" opacity=".7"/><circle cx="105" cy="142" r="10" fill="#f58fc0"/><circle cx="102" cy="138" r="2.6" fill="#fff" opacity=".7"/><circle cx="90" cy="160" r="10" fill="#f58fc0"/><circle cx="87" cy="156" r="2.6" fill="#fff" opacity=".7"/><circle cx="100" cy="163" r="10" fill="#f58fc0"/><circle cx="97" cy="159" r="2.6" fill="#fff" opacity=".7"/><circle cx="109" cy="170" r="11" fill="#fff0f6"/><circle cx="106" cy="166" r="2.6" fill="#fff" opacity=".7"/><circle cx="118" cy="182" r="10" fill="#f58fc0"/><circle cx="115" cy="178" r="2.6" fill="#fff" opacity=".7"/><circle cx="127" cy="199" r="10" fill="#dcebb0"/><circle cx="124" cy="195" r="2.6" fill="#fff" opacity=".7"/><circle cx="135" cy="219" r="10" fill="#ef6fae"/><circle cx="132" cy="215" r="2.6" fill="#fff" opacity=".7"/><circle cx="141" cy="242" r="10" fill="#a9cdea"/><circle cx="138" cy="238" r="2.6" fill="#fff" opacity=".7"/><circle cx="146" cy="266" r="11" fill="#f58fc0"/><circle cx="143" cy="262" r="2.6" fill="#fff" opacity=".7"/><circle cx="148" cy="291" r="10" fill="#f58fc0"/><circle cx="145" cy="287" r="2.6" fill="#fff" opacity=".7"/><circle cx="149" cy="316" r="10" fill="#f58fc0"/><circle cx="146" cy="312" r="2.6" fill="#fff" opacity=".7"/><circle cx="146" cy="340" r="10" fill="#fff0f6"/><circle cx="143" cy="336" r="2.6" fill="#fff" opacity=".7"/><circle cx="141" cy="362" r="10" fill="#f58fc0"/><circle cx="138" cy="358" r="2.6" fill="#fff" opacity=".7"/><circle cx="133" cy="380" r="11" fill="#dcebb0"/><circle cx="130" cy="376" r="2.6" fill="#fff" opacity=".7"/><circle cx="123" cy="394" r="10" fill="#ef6fae"/><circle cx="120" cy="390" r="2.6" fill="#fff" opacity=".7"/><circle cx="110" cy="404" r="10" fill="#a9cdea"/><circle cx="107" cy="400" r="2.6" fill="#fff" opacity=".7"/><circle cx="97" cy="409" r="10" fill="#f58fc0"/><circle cx="94" cy="405" r="2.6" fill="#fff" opacity=".7"/><circle cx="83" cy="409" r="10" fill="#f58fc0"/><circle cx="80" cy="405" r="2.6" fill="#fff" opacity=".7"/><circle cx="70" cy="404" r="11" fill="#f58fc0"/><circle cx="67" cy="400" r="2.6" fill="#fff" opacity=".7"/><circle cx="57" cy="394" r="10" fill="#fff0f6"/><circle cx="54" cy="390" r="2.6" fill="#fff" opacity=".7"/><circle cx="47" cy="380" r="10" fill="#f58fc0"/><circle cx="44" cy="376" r="2.6" fill="#fff" opacity=".7"/><circle cx="39" cy="362" r="10" fill="#dcebb0"/><circle cx="36" cy="358" r="2.6" fill="#fff" opacity=".7"/><circle cx="34" cy="340" r="10" fill="#ef6fae"/><circle cx="31" cy="336" r="2.6" fill="#fff" opacity=".7"/><circle cx="31" cy="316" r="11" fill="#a9cdea"/><circle cx="28" cy="312" r="2.6" fill="#fff" opacity=".7"/><circle cx="32" cy="291" r="10" fill="#f58fc0"/><circle cx="29" cy="287" r="2.6" fill="#fff" opacity=".7"/><circle cx="34" cy="266" r="10" fill="#f58fc0"/><circle cx="31" cy="262" r="2.6" fill="#fff" opacity=".7"/><circle cx="39" cy="242" r="10" fill="#f58fc0"/><circle cx="36" cy="238" r="2.6" fill="#fff" opacity=".7"/><circle cx="45" cy="219" r="10" fill="#fff0f6"/><circle cx="42" cy="215" r="2.6" fill="#fff" opacity=".7"/><circle cx="53" cy="199" r="11" fill="#f58fc0"/><circle cx="50" cy="195" r="2.6" fill="#fff" opacity=".7"/><circle cx="62" cy="182" r="10" fill="#dcebb0"/><circle cx="59" cy="178" r="2.6" fill="#fff" opacity=".7"/><circle cx="71" cy="170" r="10" fill="#ef6fae"/><circle cx="68" cy="166" r="2.6" fill="#fff" opacity=".7"/><circle cx="80" cy="163" r="10" fill="#a9cdea"/><circle cx="77" cy="159" r="2.6" fill="#fff" opacity=".7"/></svg>
+  <div class="coperchio"><div class="cornice">
+    <span class="altoparlante"></span><span class="sigla">CLAPPY</span>
     <div class="lcd">
       <div class="stato">
         <span class="segnale" id="segnale" role="img" aria-label="Segnale"><i></i><i></i><i></i><i></i></span>
@@ -26,19 +32,27 @@
         <button type="button" data-tasto="indietro" id="soft-indietro"></button>
       </div>
     </div>
-  </div>
-  <div class="comandi">
-    <button type="button" class="tasto lungo" data-tasto="ok" aria-label="Tasto sinistro"><b class="trattino"></b></button>
-    <div class="bilico">
-      <button type="button" data-tasto="su" aria-label="Su"><b class="freccia su"></b></button>
-      <button type="button" data-tasto="giu" aria-label="Giù"><b class="freccia"></b></button>
+    <span class="marca" aria-hidden="true">Clappy</span>
+  </div></div>
+  <div class="cerniera"></div>
+  <div class="base">
+    <div class="comandi">
+      <button type="button" data-tasto="ok" aria-label="Tasto sinistro"><b class="trattino"></b></button>
+      <div class="bilico">
+        <button type="button" data-tasto="su" aria-label="Su"><b class="freccia su"></b></button>
+        <button type="button" class="centro" data-tasto="ok" aria-label="OK"><svg><use href="#fiore"/></svg></button>
+        <button type="button" data-tasto="giu" aria-label="Giù"><b class="freccia"></b></button>
+      </div>
+      <button type="button" data-tasto="indietro" aria-label="Tasto destro"><b class="trattino"></b></button>
+      <button type="button" data-tasto="chiama" aria-label="Scrivi o invia"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg></button>
+      <button type="button" data-tasto="chiudi" aria-label="Schermata iniziale"><svg viewBox="0 0 24 24"><path d="M3 14c0-7 18-7 18 0v2h-5v-4M3 14v2h5v-4"/></svg></button>
     </div>
-    <button type="button" class="tasto lungo" data-tasto="indietro" aria-label="Tasto destro"><b class="trattino"></b></button>
-  </div>
-  <div class="tastiera">
-    {% for n, l in [('1','.,?!'),('2','abc'),('3','def'),('4','ghi'),('5','jkl'),('6','mno'),('7','pqrs'),('8','tuv'),('9','wxyz'),('*','@/:'),('0','␣'),('#','Aa1')] %}
-    <button type="button" class="tasto" data-tasto="{{ n }}"><b>{{ n }}</b><small>{{ l }}</small></button>
-    {% endfor %}
+    <div class="tastiera">
+      {% set disegni = ['fiore', 'cuore', 'stella'] %}
+      {% for n, l in [('1','.,?!'),('2','abc'),('3','def'),('4','ghi'),('5','jkl'),('6','mno'),('7','pqrs'),('8','tuv'),('9','wxyz'),('*','@/:'),('0','␣'),('#','Aa1')] %}
+      <button type="button" class="tasto" data-tasto="{{ n }}"><b>{{ n }}</b><small>{{ l }}</small><svg aria-hidden="true"><use href="#{{ disegni[(loop.index0 * 2 + loop.index0 // 3) % 3] }}"/></svg></button>
+      {% endfor %}
+    </div>
   </div>
 </main>
 <script src="{{ url_for('static', filename='tasti.js') }}"></script>

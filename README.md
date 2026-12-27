@@ -1,10 +1,10 @@
 # CLAPPY
 
 Un telefonino d'altri tempi nel browser: un **admin** (mittente) e un **destinatario** si scambiano
-messaggi, link e foto su un display LCD verde.
+messaggi, link e foto su un cellulare a conchiglia rosa.
 
 - ✓ inviato · ✓✓ consegnato · ✓✓ **blu** letto (la conversazione è stata aperta davvero)
-- Foto a pixel nella chat, a colori toccandole
+- Foto nella chat, ingrandite toccandole
 - Si scrive con i tasti del telefonino (`#` cambia abc/ABC/123) o toccando il testo con la tastiera normale
 - Si installa dal browser con "Aggiungi a schermata Home"
 
@@ -63,4 +63,4 @@ I messaggi non sono cifrati sul server.
 ## Cambiare aspetto
 
 Colori e forme sono in `static/telefono.css` (le variabili in cima sono la "cover").
-Font e icone si rigenerano con `tools/crea_grafica.py`.
+Le icone si rigenerano con `tools/crea_grafica.py`.
