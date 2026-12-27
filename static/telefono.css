@@ -130,22 +130,32 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 .cancella.conferma, .menu button.conferma { background: #b8006c; color: #fff; }
 .msg .cancella.conferma { font-size: 13px; font-weight: 700; }
 
-.regalo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; text-align: center; font-weight: 700; }
-.regalo .operatore { font-size: 18px; }
-.regalo a { color: var(--testo); text-underline-offset: 3px; }
-.home .pillola { margin-top: 14px; }
-.pillola { padding: 6px 16px; border-radius: 16px; background: #fff; color: #b8006c; font-weight: 700; }
-.disco { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle, #f5169a 0 27%, #2b2031 28% 40%, #44354d 41% 43%, #2b2031 44% 57%, #44354d 58% 60%, #2b2031 61%); box-shadow: 0 3px 9px #6b286f73; animation: gira 2.4s linear infinite paused; }
-.disco.gira { animation-play-state: running; }
-.disco svg { width: 21px; height: 21px; fill: #fff; }
-@keyframes gira { to { transform: rotate(360deg); } }
-@media (max-height: 740px) { .regalo { gap: 5px; } .disco { width: 72px; height: 72px; } .disco svg { width: 15px; height: 15px; } }
+.pillola { margin-top: 12px; padding: 7px 16px; border-radius: 18px; background: #fff; color: #b8006c; font-weight: 700; }
+.pacco { overflow-y: auto; text-align: center; }
+.percorso { display: flex; justify-content: space-between; position: relative; margin: 14px 10px 12px; }
+.percorso::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 4px; background: #fff; }
+.percorso i { position: relative; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 4px solid #fff; }
+.percorso .fatto { background: var(--fucsia); }
+.pacco .operatore { font-size: 21px; color: #8f0054; }
+#tappe { list-style: none; display: grid; gap: 7px; padding: 10px 0; text-align: left; }
+#tappe li { background: #ffffffd9; border-radius: 12px; padding: 7px 11px; overflow-wrap: anywhere; }
+#tappe li:first-child { background: #fff; box-shadow: inset 4px 0 var(--fucsia); }
+#tappe a { color: #b8006c; }
+#tappe small { display: flex; justify-content: space-between; align-items: center; color: #765478; }
+#tappe .cancella { padding: 2px 9px; font-size: 16px; line-height: 1.2; border-radius: 9px; }
+#tappe .cancella.conferma { font-size: 13px; font-weight: 700; }
+fieldset { border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+legend { margin-bottom: 4px; }
+.stato-pacco input { position: absolute; opacity: 0; }
+.stato-pacco span { display: block; padding: 9px 4px; text-align: center; border-radius: 11px; background: #ffffffa6; cursor: pointer; }
+.stato-pacco input:checked + span { background: #b8006c; color: #fff; }
+.stato-pacco input:focus-visible + span { outline: 2px solid var(--testo); outline-offset: 1px; }
 
 .visore { display: grid; place-items: center; }
 .visore img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border-radius: 6px; }
 
 .login { display: flex; flex-direction: column; justify-content: center; gap: 10px; font-weight: 700; }
-.login input, .controllo input { display: block; width: 100%; padding: 9px 12px; margin-top: 3px; font-size: 17px; font-weight: 400; background: #fff; border-radius: 11px; }
+.login input, .controllo input:not([type=radio]) { display: block; width: 100%; padding: 9px 12px; margin-top: 3px; font-size: 17px; font-weight: 400; background: #fff; border-radius: 11px; }
 .login p { min-height: 1.35em; }
 .nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -212,4 +222,4 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
   .cornice { padding-top: 7px; gap: 6px; }
   .marca { font-size: 19px; padding: 0; margin-top: -4px; }
 }
-@media (prefers-reduced-motion: reduce) { .coperchio, .busta, #acceso, #foto-avvio, .disco { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .coperchio, .busta, #acceso, #foto-avvio { animation: none; } }

@@ -1,7 +1,6 @@
 """CLAPPY - messaggi fra un mittente (admin) e un destinatario, su un telefonino d'epoca."""
 import math
 import os
-import re
 import secrets
 import sqlite3
 import time
@@ -18,6 +17,8 @@ BASE = Path(__file__).resolve().parent
 MAX_TESTO = 2000
 MAX_NOME = 20
 MIN_PAROLA, MAX_PAROLA = 3, 100
+MAX_NOTA = 120
+STATI_PACCO = ("Ordinato", "In preparazione", "Spedito", "In transito", "In consegna", "Consegnato")
 NOMI = {"admin": "Admin", "destinatario": "Destinatario"}
 MAX_LATO_FOTO = 1600
 PAGINA = 100
@@ -42,11 +43,15 @@ CREATE TABLE IF NOT EXISTS messaggi (
 -- Cresce a ogni cancellazione: dice ai telefoni di ricaricare la conversazione.
 CREATE TABLE IF NOT EXISTS revisione (id INTEGER PRIMARY KEY CHECK (id = 1), numero INTEGER NOT NULL);
 INSERT OR IGNORE INTO revisione VALUES (1, 0);
--- La traccia di "Il mio regalo": inizio e durata scelgono il pezzo usato come notifica.
-CREATE TABLE IF NOT EXISTS regalo (
-    id INTEGER PRIMARY KEY CHECK (id = 1), titolo TEXT NOT NULL, link TEXT NOT NULL,
-    inizio REAL NOT NULL, durata REAL NOT NULL, tipo TEXT NOT NULL, versione INTEGER NOT NULL);
-INSERT OR IGNORE INTO regalo VALUES (1, '', '', 0, 5, '', 0);
+-- Suono dei messaggi: inizio e durata scelgono quale pezzo del file far sentire.
+CREATE TABLE IF NOT EXISTS suono (
+    id INTEGER PRIMARY KEY CHECK (id = 1), inizio REAL NOT NULL, durata REAL NOT NULL,
+    tipo TEXT NOT NULL, versione INTEGER NOT NULL);
+INSERT OR IGNORE INTO suono VALUES (1, 0, 5, '', 0);
+-- Traccia il mio regalo: gli aggiornamenti del pacco, scritti a mano dall'admin.
+CREATE TABLE IF NOT EXISTS pacco (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, stato INTEGER NOT NULL,
+    nota TEXT NOT NULL, creato REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS tentativi (ip TEXT NOT NULL, quando REAL NOT NULL);
 """
 
@@ -307,7 +312,8 @@ def create_app(dati=None):
         return jsonify(messaggi=[in_json(m) for m in righe], altri=len(righe) == PAGINA,
                        consegnato=altro["consegnato_id"] if altro else 0,
                        letto=altro["letto_id"] if altro else 0, non_letti=non_letti,
-                       regalo=con.execute("SELECT versione FROM regalo").fetchone()[0],
+                       suono=con.execute("SELECT versione FROM suono").fetchone()[0],
+                       pacco=con.execute("SELECT COALESCE(MAX(id), 0) FROM pacco").fetchone()[0],
                        revisione=con.execute("SELECT numero FROM revisione").fetchone()[0])
 
     @app.post("/api/letto")
@@ -432,24 +438,17 @@ def create_app(dati=None):
         r.cache_control.private = True
         return r
 
-    @app.get("/api/regalo")
+    @app.get("/api/suono")
     @api
-    def regalo():
-        r = db().execute("SELECT * FROM regalo").fetchone()
-        return jsonify(titolo=r["titolo"], link=r["link"], inizio=r["inizio"],
-                       durata=r["durata"], versione=r["versione"],
-                       traccia=url_for("traccia", v=r["versione"]) if r["tipo"] else "")
+    def suono():
+        r = db().execute("SELECT * FROM suono").fetchone()
+        return jsonify(inizio=r["inizio"], durata=r["durata"],
+                       file=url_for("file_suono", v=r["versione"]) if r["tipo"] else "")
 
-    @app.post("/api/regalo")
+    @app.post("/api/suono")
     @api
     @solo_admin
-    def cambia_regalo():
-        titolo = request.form.get("titolo", "").strip()
-        link = request.form.get("link", "").strip()
-        if len(titolo) > 60:
-            return jsonify(errore="Titolo troppo lungo"), 400
-        if link and (len(link) > 500 or not re.match(r"https?://[^\s]+$", link, re.I)):
-            return jsonify(errore="Il link deve iniziare con https://"), 400
+    def cambia_suono():
         try:
             inizio = float(request.form.get("inizio", "").replace(",", ".") or 0)
             durata = float(request.form.get("durata", "").replace(",", ".") or 5)
@@ -457,32 +456,61 @@ def create_app(dati=None):
             return jsonify(errore="Inizio e durata sono in secondi"), 400
         if not (math.isfinite(inizio) and 0 <= inizio <= 3600 and 1 <= durata <= 15):
             return jsonify(errore="Durata da 1 a 15 secondi"), 400
-        file, tipo = request.files.get("traccia"), None
+        file, tipo = request.files.get("suono"), None
         if file and file.filename:
             tipo = tipo_audio(file.stream.read(12))
             if tipo is None:
                 return jsonify(errore="Serve un file MP3, M4A, OGG o WAV"), 400
             file.stream.seek(0)
-            tmp = dati / f"regalo.{uuid.uuid4().hex}.tmp"
+            tmp = dati / f"suono.{uuid.uuid4().hex}.tmp"
             file.save(tmp)
-            os.replace(tmp, dati / "regalo.audio")
-        db().execute("""UPDATE regalo SET titolo = ?, link = ?, inizio = ?, durata = ?,
-                        tipo = COALESCE(?, tipo), versione = versione + 1""",
-                     (titolo, link, inizio, durata, tipo))
+            os.replace(tmp, dati / "suono.audio")
+        db().execute("""UPDATE suono SET inizio = ?, durata = ?, tipo = COALESCE(?, tipo),
+                        versione = versione + 1""", (inizio, durata, tipo))
         db().commit()
         return jsonify(ok=True)
 
-    @app.get("/regalo/traccia")
-    def traccia():
+    @app.get("/suono")
+    def file_suono():
         if g.io is None:
             abort(401)
-        tipo = db().execute("SELECT tipo FROM regalo").fetchone()[0]
+        tipo = db().execute("SELECT tipo FROM suono").fetchone()[0]
         if not tipo:
             abort(404)
-        r = send_from_directory(dati, "regalo.audio", mimetype=tipo, max_age=86400)
+        r = send_from_directory(dati, "suono.audio", mimetype=tipo, max_age=86400)
         r.cache_control.public = False
         r.cache_control.private = True
         return r
+
+    @app.get("/api/pacco")
+    @api
+    def pacco():
+        righe = db().execute("SELECT * FROM pacco ORDER BY id DESC").fetchall()
+        return jsonify(stati=STATI_PACCO, tappe=[dict(r) for r in righe])
+
+    @app.post("/api/pacco")
+    @api
+    @solo_admin
+    def aggiorna_pacco():
+        d = request.get_json(silent=True) or {}
+        stato, nota = d.get("stato"), d.get("nota", "")
+        if type(stato) is not int or not 0 <= stato < len(STATI_PACCO) or not isinstance(nota, str):
+            abort(400)
+        nota = nota.strip()
+        if len(nota) > MAX_NOTA:
+            return jsonify(errore="Nota troppo lunga"), 400
+        db().execute("INSERT INTO pacco (stato, nota, creato) VALUES (?, ?, ?)",
+                     (stato, nota, time.time()))
+        db().commit()
+        return jsonify(ok=True), 201
+
+    @app.delete("/api/pacco/<int:pid>")
+    @api
+    @solo_admin
+    def cancella_tappa(pid):
+        db().execute("DELETE FROM pacco WHERE id = ?", (pid,))
+        db().commit()
+        return jsonify(ok=True)
 
     @app.get("/foto/<nome>")
     def foto(nome):

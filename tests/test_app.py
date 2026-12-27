@@ -148,27 +148,38 @@ class TestClappy(unittest.TestCase):
         self.assertEqual(r.get_json(), {"ruolo": "destinatario", "avvio": ""})
         self.assertEqual(c.get("/api/messaggi").status_code, 200)
 
-    def test_regalo(self):
-        def dati(**d):
-            base = {"titolo": "Per te", "link": "https://example.com/x", "inizio": "1,5", "durata": "4"}
-            return base | d
+    def test_suono(self):
         wav = b"RIFF\x24\0\0\0WAVEfmt " + bytes(64)
-        manda = lambda c, d: c.post("/api/regalo", data=d, headers=H).status_code  # noqa: E731
-        self.assertEqual(self.beppe.get("/regalo/traccia").status_code, 404)
-        self.assertEqual(manda(self.beppe, dati()), 403)
-        for sbagliato in ({"link": "javascript:alert(1)"}, {"durata": "99"}, {"inizio": "nan"},
-                          {"inizio": "boh"}, {"traccia": (io.BytesIO(b"<html>ciao</html>"), "x.mp3")}):
-            self.assertEqual(manda(self.anna, dati(**sbagliato)), 400, sbagliato)
-        self.assertEqual(manda(self.anna, dati(traccia=(io.BytesIO(wav), "x.wav"))), 200)
-        self.assertEqual(manda(self.anna, dati(titolo="Nuovo")), 200)  # la traccia resta
-        r = self.beppe.get("/api/regalo").get_json()
-        self.assertEqual((r["titolo"], r["inizio"], r["versione"]), ("Nuovo", 1.5, 2))
-        self.assertEqual(self.stato(self.beppe)["regalo"], 2)
-        with self.beppe.get(r["traccia"]) as t:
+
+        def manda(c, **d):
+            return c.post("/api/suono", data={"inizio": "1,5", "durata": "4"} | d, headers=H).status_code
+        self.assertEqual(self.beppe.get("/suono").status_code, 404)
+        self.assertEqual(manda(self.beppe), 403)
+        for sbagliato in ({"durata": "99"}, {"inizio": "nan"}, {"inizio": "boh"},
+                          {"suono": (io.BytesIO(b"<html>ciao</html>"), "x.mp3")}):
+            self.assertEqual(manda(self.anna, **sbagliato), 400, sbagliato)
+        self.assertEqual(manda(self.anna, suono=(io.BytesIO(wav), "x.wav")), 200)
+        self.assertEqual(manda(self.anna, durata="3"), 200)  # il file resta
+        r = self.beppe.get("/api/suono").get_json()
+        self.assertEqual((r["inizio"], r["durata"], self.stato(self.beppe)["suono"]), (1.5, 3, 2))
+        with self.beppe.get(r["file"]) as t:
             self.assertEqual((t.data, t.mimetype), (wav, "audio/wav"))
-        with self.beppe.get(r["traccia"], headers={"Range": "bytes=0-3"}) as t:
-            self.assertEqual((t.status_code, t.data), (206, b"RIFF"))
-        self.assertEqual(self.app.test_client().get(r["traccia"]).status_code, 401)
+        self.assertEqual(self.app.test_client().get(r["file"]).status_code, 401)
+
+    def test_pacco(self):
+        def manda(c, **d):
+            return c.post("/api/pacco", json=d, headers=H).status_code
+        self.assertEqual(manda(self.beppe, stato=1), 403)
+        for sbagliato in ({}, {"stato": 6}, {"stato": -1}, {"stato": True}, {"stato": 1, "nota": "a" * 121}):
+            self.assertEqual(manda(self.anna, **sbagliato), 400, sbagliato)
+        self.assertEqual(manda(self.anna, stato=0), 201)
+        self.assertEqual(manda(self.anna, stato=2, nota=" A Bologna "), 201)
+        r = self.beppe.get("/api/pacco").get_json()
+        self.assertEqual([(t["stato"], t["nota"]) for t in r["tappe"]], [(2, "A Bologna"), (0, "")])
+        self.assertEqual(self.stato(self.beppe)["pacco"], 2)
+        self.assertEqual(self.beppe.delete("/api/pacco/2", headers=H).status_code, 403)
+        self.assertEqual(self.anna.delete("/api/pacco/2", headers=H).status_code, 200)
+        self.assertEqual(self.stato(self.beppe)["pacco"], 1)
 
     def test_solo_il_login_scrive_il_cookie(self):
         self.assertNotIn("Set-Cookie", self.anna.get("/api/messaggi").headers)

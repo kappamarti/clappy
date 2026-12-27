@@ -28,13 +28,13 @@ const Tasti = (() => {
   }
   const click = () => nota(1500, 0, 0.035, 0.025);
 
-  // Tiene in memoria solo il pezzetto di traccia che serve per la notifica.
+  // Tiene in memoria solo il pezzetto di file che serve per la notifica.
   async function caricaBrano(origine, inizio, durata) { // origine: File oppure indirizzo
     const dati = await (origine instanceof Blob ? origine : await fetch(origine)).arrayBuffer();
     const intero = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(dati);
     const da = Math.floor(inizio * intero.sampleRate);
     const quanti = Math.min(Math.floor(durata * intero.sampleRate), intero.length - da);
-    if (quanti <= 0) throw new Error('La traccia finisce prima del secondo scelto');
+    if (quanti <= 0) throw new Error('Il file finisce prima del secondo scelto');
     const pezzo = new AudioBuffer({ numberOfChannels: intero.numberOfChannels, length: quanti, sampleRate: intero.sampleRate });
     for (let c = 0; c < intero.numberOfChannels; c++) {
       pezzo.copyToChannel(intero.getChannelData(c).subarray(da, da + quanti), c);
@@ -55,7 +55,7 @@ const Tasti = (() => {
     sorgente.start();
   }
 
-  function suoneria() { // la traccia del regalo, oppure "SMS" in codice Morse
+  function suoneria() { // il suono scelto dall'admin, oppure "SMS" in codice Morse
     if (brano && !muto) {
       suonaBrano(brano);
       navigator.vibrate?.([200, 100, 200]);

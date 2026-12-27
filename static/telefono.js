@@ -6,9 +6,10 @@ const ATTESA_VISIBILE = 3000, ATTESA_NASCOSTA = 20000;
 const chat = document.querySelector('.chat'), testo = $('testo'), file = $('file');
 const voci = [...document.querySelectorAll('.menu button')];
 let schermo = 'home', voce = 0;
-let regalo = { titolo: '', link: '', traccia: '', inizio: 0, durata: 5 };
+let suono = { file: '', inizio: 0, durata: 5 };
+let stati = [], tappe = [], ultimaTappa = null;
 let messaggi = [], altriVecchi = false, consegnato = 0, letto = 0, nonLetti = 0, segnatoLetto = 0;
-let foto = null, invioInCorso = false, primaVolta = true, versioneRegalo = null, revisione = null;
+let foto = null, invioInCorso = false, primaVolta = true, versioneSuono = null, revisione = null;
 
 /* ---------- Schermate ---------- */
 const SCHERMI = {
@@ -17,9 +18,17 @@ const SCHERMI = {
   chat: { titolo: ALTRO, ok: 'Scrivi', indietro: 'Indietro' },
   scrivi: { titolo: 'A: ' + ALTRO, ok: 'Invia', indietro: 'Indietro' },
   controllo: { titolo: 'Controllo', ok: 'Salva', indietro: 'Indietro' },
-  regalo: { titolo: 'Il mio regalo', ok: 'Ascolta', indietro: 'Indietro' },
-  modregalo: { titolo: 'Modifica', ok: 'Salva', indietro: 'Indietro' },
+  pacco: { titolo: 'Il mio regalo', ok: ADMIN ? 'Aggiorna' : '', indietro: 'Indietro' },
+  modpacco: { titolo: 'Aggiorna', ok: 'Salva', indietro: 'Indietro' },
+  modsuono: { titolo: 'Suono', ok: 'Salva', indietro: 'Indietro' },
   visore: { titolo: 'Foto', ok: '', indietro: 'Indietro' },
+};
+
+// Schermate con campi da compilare (solo admin)
+const MODULI = {
+  controllo: { salva: () => salvaControllo(), dietro: 'menu' },
+  modsuono: { salva: () => salvaSuono(), dietro: 'controllo' },
+  modpacco: { salva: () => salvaPacco(), dietro: 'pacco' },
 };
 
 function mostra(nome) {
@@ -28,8 +37,7 @@ function mostra(nome) {
   $('titolo').textContent = SCHERMI[nome].titolo;
   if (nome === 'menu') scegli(0);
   if (nome === 'chat') { chat.scrollTop = chat.scrollHeight; segnaLetto(); }
-  if (nome === 'regalo') disegnaRegalo();
-  else $('traccia').pause();
+  if (nome === 'pacco') { paccoVisto(); document.querySelector('.pacco').scrollTop = 0; }
   if (nome !== 'scrivi') testo.blur();
   aggiornaTasti();
 }
@@ -37,7 +45,6 @@ function mostra(nome) {
 function aggiornaTasti() {
   let { ok, indietro } = SCHERMI[schermo];
   if (schermo === 'home' && nonLetti) ok = 'Leggi';
-  if (schermo === 'regalo') ok = !regalo.traccia ? '' : $('traccia').paused ? 'Ascolta' : 'Pausa';
   if (schermo === 'scrivi') {
     if (invioInCorso) ok = 'Invio...';
     if (testo.value) indietro = 'Canc';
@@ -63,7 +70,7 @@ async function apri(nome) {
   }
   else if (nome === 'foto') file.click();
   else if (nome === 'controllo') mostra('controllo');
-  else if (nome === 'regalo') mostra('regalo');
+  else if (nome === 'pacco') mostra('pacco');
   else if (nome === 'elimina') eliminaChat();
   else if (nome === 'suoni') { Tasti.cambiaMuto(); scriviSuoni(); }
   else if (nome === 'esci') {
@@ -98,15 +105,16 @@ document.addEventListener('tasto', ({ detail: t }) => {
     else if (t === 'indietro') { if (testo.value) Tasti.cancella(testo); else mostra('chat'); }
     else if (t === 'su' || t === 'giu') testo.scrollBy({ top: t === 'su' ? -50 : 50 });
     else Tasti.scrivi(testo, t);
-  } else if (schermo === 'regalo') {
-    if (t === 'ok') ascolta();
+  } else if (schermo === 'pacco') {
+    if (t === 'ok' && ADMIN) apriModificaPacco();
     else if (t === 'indietro') mostra('menu');
-  } else if (schermo === 'controllo' || schermo === 'modregalo') {
-    const campo = document.activeElement?.matches('.controllo input') ? document.activeElement : null;
-    if (t === 'ok') { if (schermo === 'controllo') salvaControllo(); else salvaRegalo(); }
+    else if (t === 'su' || t === 'giu') document.querySelector('.pacco').scrollBy({ top: t === 'su' ? -90 : 90 });
+  } else if (MODULI[schermo]) {
+    const campo = document.activeElement?.matches('.controllo input:not([type=radio])') ? document.activeElement : null;
+    if (t === 'ok') MODULI[schermo].salva();
     else if (t === 'indietro') {
       if (campo?.value) Tasti.cancella(campo);
-      else mostra(schermo === 'controllo' ? 'menu' : 'regalo');
+      else mostra(MODULI[schermo].dietro);
     }
     else if (t === 'su' || t === 'giu') $(schermo).parentElement.scrollBy({ top: t === 'su' ? -90 : 90 });
     else if (campo) Tasti.scrivi(campo, t);
@@ -156,8 +164,9 @@ async function scarica() {
     ({ consegnato, letto, non_letti: nonLetti } = d);
     if (nuovi.length || primaVolta) disegna(nuovi.some((m) => m.mio));
     else if (spunteCambiate) aggiornaSpunte();
-    if (d.regalo !== versioneRegalo) { versioneRegalo = d.regalo; caricaRegalo(); }
-    if (!primaVolta && nuovi.some((m) => !m.mio) && $('traccia').paused) Tasti.suoneria();
+    if (d.suono !== versioneSuono) { versioneSuono = d.suono; caricaSuono(); }
+    if (d.pacco !== ultimaTappa) { ultimaTappa = d.pacco; caricaPacco(); }
+    if (!primaVolta && nuovi.some((m) => !m.mio)) Tasti.suoneria();
     primaVolta = false;
     segnaLetto();
     disegnaAvviso();
@@ -320,7 +329,7 @@ testo.addEventListener('input', () => {
 });
 document.addEventListener('modo', (e) => {
   $('modo').textContent = e.detail;
-  if (schermo === 'controllo' || schermo === 'modregalo') {
+  if (MODULI[schermo]) {
     $('titolo').textContent = SCHERMI[schermo].titolo + ': ' + e.detail;
   }
 });
@@ -368,90 +377,136 @@ async function invia() {
   }
 }
 
-/* ---------- Il mio regalo ---------- */
-const traccia = $('traccia');
-
-async function caricaRegalo() {
+/* ---------- Suono dei messaggi ---------- */
+async function caricaSuono() {
   try {
-    regalo = await chiama('/api/regalo');
-    if (traccia.dataset.url !== regalo.traccia) {
-      traccia.dataset.url = regalo.traccia;
-      if (regalo.traccia) traccia.src = regalo.traccia; else traccia.removeAttribute('src');
-    }
-    if (schermo === 'regalo') disegnaRegalo();
-    aggiornaTasti();
-    Tasti.brano = regalo.traccia
-      ? await Tasti.caricaBrano(regalo.traccia, regalo.inizio, regalo.durata) : null;
+    suono = await chiama('/api/suono');
+    Tasti.brano = suono.file ? await Tasti.caricaBrano(suono.file, suono.inizio, suono.durata) : null;
   } catch (e) {
     console.warn(e); // resta il bip classico
     Tasti.brano = null;
   }
 }
 
-const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-function disegnaRegalo() {
-  $('regalo-titolo').textContent = regalo.titolo || (regalo.traccia ? 'Una traccia per te' : 'Il regalo sta arrivando');
-  $('regalo-link').hidden = !regalo.link;
-  if (regalo.link) $('regalo-link').href = regalo.link;
-  $('disco').classList.toggle('gira', !traccia.paused);
-  $('regalo-stato').textContent = !regalo.traccia ? ''
-    : traccia.error ? 'Traccia non riproducibile'
-      : mmss(traccia.currentTime) + (Number.isFinite(traccia.duration) ? ' / ' + mmss(traccia.duration) : '');
-  aggiornaTasti();
-}
-for (const e of ['play', 'pause', 'timeupdate', 'loadedmetadata', 'error', 'ended']) {
-  traccia.addEventListener(e, () => { if (schermo === 'regalo') disegnaRegalo(); });
-}
-function ascolta() {
-  if (!regalo.traccia) return;
-  if (traccia.paused) traccia.play().catch(() => disegnaRegalo()); else traccia.pause();
-}
-
-let salvataggioRegalo = false;
-async function salvaRegalo() {
-  if (salvataggioRegalo) return;
-  salvataggioRegalo = true;
-  const corpo = new FormData($('modregalo')), nuova = $('file-traccia').files[0];
-  if (nuova) corpo.append('traccia', nuova);
-  $('esito-regalo').textContent = nuova ? 'Carico la traccia...' : 'Salvo...';
-  $('esito-regalo').scrollIntoView({ block: 'nearest' });
+let salvataggioSuono = false;
+async function salvaSuono() {
+  if (salvataggioSuono) return;
+  salvataggioSuono = true;
+  const corpo = new FormData($('modsuono')), nuovo = $('file-suono').files[0];
+  if (nuovo) corpo.append('suono', nuovo);
+  $('esito-suono').textContent = nuovo ? 'Carico...' : 'Salvo...';
   try {
-    await chiama('/api/regalo', { method: 'POST', body: corpo });
-    $('file-traccia').value = '';
-    await caricaRegalo();
-    mostra('regalo');
+    await chiama('/api/suono', { method: 'POST', body: corpo });
+    await caricaSuono();
+    mostra('controllo');
+    $('esito').textContent = 'Suono salvato';
   } catch (e) {
-    $('esito-regalo').textContent = e.risposta ? e.message : 'Rete assente. Riprova';
-  } finally { salvataggioRegalo = false; }
+    $('esito-suono').textContent = e.risposta ? e.message : 'Rete assente. Riprova';
+  } finally { salvataggioSuono = false; }
 }
 if (ADMIN) {
-  const campi = $('modregalo').elements;
-  $('modifica-regalo').addEventListener('click', () => {
+  const campi = $('modsuono').elements;
+  $('apri-suono').addEventListener('click', () => {
     Tasti.click();
-    for (const n of ['titolo', 'link', 'inizio', 'durata']) campi[n].value = regalo[n];
-    $('file-traccia').value = '';
-    $('scegli-traccia').textContent = regalo.traccia ? 'Cambia file audio' : 'Scegli file audio';
-    $('esito-regalo').textContent = '';
-    mostra('modregalo');
+    campi.inizio.value = suono.inizio;
+    campi.durata.value = suono.durata;
+    $('file-suono').value = '';
+    $('scegli-suono').textContent = suono.file ? 'Cambia file audio' : 'Scegli file audio';
+    $('esito-suono').textContent = '';
+    mostra('modsuono');
   });
-  $('scegli-traccia').addEventListener('click', () => { Tasti.click(); $('file-traccia').click(); });
-  $('file-traccia').addEventListener('change', (e) => {
-    if (e.target.files[0]) $('scegli-traccia').textContent = e.target.files[0].name;
+  $('scegli-suono').addEventListener('click', () => { Tasti.click(); $('file-suono').click(); });
+  $('file-suono').addEventListener('change', (e) => {
+    if (e.target.files[0]) $('scegli-suono').textContent = e.target.files[0].name;
   });
   // Fa sentire il pezzo scelto prima ancora di salvare.
-  $('prova-notifica').addEventListener('click', async () => {
-    const origine = $('file-traccia').files[0] ?? regalo.traccia;
-    if (!origine) { $('esito-regalo').textContent = 'Scegli prima un file audio'; return; }
+  $('prova-suono').addEventListener('click', async () => {
+    const origine = $('file-suono').files[0] ?? suono.file;
+    if (!origine) { $('esito-suono').textContent = 'Scegli prima un file audio'; return; }
     Tasti.audioPronto();
-    $('esito-regalo').textContent = 'Preparo...';
+    $('esito-suono').textContent = 'Preparo...';
     try {
       const numero = (n, base) => { const v = parseFloat(campi[n].value.replace(',', '.')); return v >= 0 ? v : base; };
       Tasti.suonaBrano(await Tasti.caricaBrano(origine, numero('inizio', 0), Math.min(15, numero('durata', 5))));
-      $('esito-regalo').textContent = '';
+      $('esito-suono').textContent = '';
     } catch (e) {
-      $('esito-regalo').textContent = e.message.startsWith('La traccia') ? e.message : 'File audio non leggibile';
+      $('esito-suono').textContent = e.message.startsWith('Il file') ? e.message : 'File audio non leggibile';
     }
   });
+}
+
+/* ---------- Traccia il mio regalo ---------- */
+const ultimaVista = () => { try { return +localStorage.getItem('clappy-pacco') || 0; } catch { return 0; } };
+function paccoVisto() {
+  if (tappe[0] && !document.hidden) {
+    try { localStorage.setItem('clappy-pacco', tappe[0].id); } catch { /* memoria bloccata */ }
+  }
+  novitaPacco();
+}
+function novitaPacco() {
+  $('novita-pacco').hidden = ADMIN || !tappe[0] || tappe[0].id <= ultimaVista();
+}
+$('novita-pacco').addEventListener('click', () => { Tasti.click(); mostra('pacco'); });
+
+async function caricaPacco() {
+  try { ({ stati, tappe } = await chiama('/api/pacco')); } catch (e) { console.warn(e); ultimaTappa = null; return; }
+  const attuale = tappe[0]?.stato ?? -1;
+  $('percorso').replaceChildren(...stati.map((nome, i) => el('i', i <= attuale ? 'fatto' : '')));
+  $('percorso').setAttribute('aria-label', `Passo ${attuale + 1} di ${stati.length}`);
+  $('pacco-stato').textContent = tappe[0] ? stati[attuale] : 'Nessuna notizia, per ora';
+  $('tappe').replaceChildren(...tappe.map((t) => {
+    const li = el('li'), quando = new Date(t.creato * 1000);
+    li.append(el('b', '', stati[t.stato]));
+    if (t.nota) { const p = el('p'); conLink(p, t.nota); li.append(p); }
+    const piede = el('small', '', quando.toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+    if (ADMIN) {
+      const x = el('button', 'cancella', '×');
+      x.type = 'button';
+      x.setAttribute('aria-label', 'Cancella aggiornamento');
+      const cancella = conConferma(x, 'Cancellare?', async () => {
+        await chiama('/api/pacco/' + t.id, { method: 'DELETE' });
+        await caricaPacco();
+      });
+      x.addEventListener('click', () => { Tasti.click(); cancella(); });
+      piede.append(x);
+    }
+    li.append(piede);
+    return li;
+  }));
+  if (schermo === 'pacco') paccoVisto(); else novitaPacco();
+}
+
+function apriModificaPacco() {
+  const prossimo = Math.min((tappe[0]?.stato ?? -1) + 1, stati.length - 1);
+  $('scelta-stato').replaceChildren($('scelta-stato').querySelector('legend'), ...stati.map((nome, i) => {
+    const l = el('label', 'stato-pacco'), r = el('input');
+    r.type = 'radio';
+    r.name = 'stato';
+    r.value = i;
+    r.checked = i === prossimo;
+    l.append(r, el('span', '', nome));
+    return l;
+  }));
+  $('modpacco').elements.nota.value = '';
+  $('esito-pacco').textContent = '';
+  mostra('modpacco');
+}
+let salvataggioPacco = false;
+async function salvaPacco() {
+  if (salvataggioPacco) return;
+  salvataggioPacco = true;
+  const d = new FormData($('modpacco'));
+  $('esito-pacco').textContent = 'Salvo...';
+  try {
+    await chiama('/api/pacco', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stato: Number(d.get('stato')), nota: d.get('nota') }),
+    });
+    await caricaPacco();
+    mostra('pacco');
+  } catch (e) {
+    $('esito-pacco').textContent = e.risposta ? e.message : 'Rete assente. Riprova';
+  } finally { salvataggioPacco = false; }
 }
 
 /* ---------- Controllo (solo admin) ---------- */
@@ -498,10 +553,10 @@ async function salvaControllo() {
   }
 }
 if (ADMIN) {
-  for (const [id, salva] of [['controllo', salvaControllo], ['modregalo', salvaRegalo]]) {
+  for (const [id, salva] of Object.entries(MODULI).map(([nome, m]) => [nome, m.salva])) {
     $(id).addEventListener('focusin', (e) => {
       if (e.target.matches('[data-numeri]')) document.dispatchEvent(new CustomEvent('modo', { detail: '123' }));
-      else if (e.target.matches('input')) Tasti.annunciaModo();
+      else if (e.target.matches('input:not([type=radio])')) Tasti.annunciaModo();
     });
     $(id).addEventListener('submit', (e) => { e.preventDefault(); salva(); });
     $(id).addEventListener('keydown', (e) => {

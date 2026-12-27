@@ -6,3 +6,7 @@ dati/
 dati-demo/
 .env
 .claude/
+# Suoni personali
+*.wav
+*.mp3
+*.m4a

@@ -6,13 +6,14 @@
   <p class="ora" id="ora"></p>
   <p id="data"></p>
   <p class="avviso" id="avviso" aria-live="polite" hidden><span class="busta"></span><span id="avviso-testo"></span></p>
+  <button type="button" class="pillola" id="novita-pacco" hidden>Novità sul tuo regalo!</button>
   {% if io.ruolo == 'admin' and not avvio %}<button type="button" class="pillola" id="manca-avvio">Carica la foto di accensione</button>{% endif %}
 </section>
 <section class="schermo menu" data-schermo="menu" hidden>
   <button type="button" data-voce="chat">Messaggi</button>
   <button type="button" data-voce="scrivi">Scrivi</button>
   <button type="button" data-voce="foto">Invia foto</button>
-  <button type="button" data-voce="regalo">Il mio regalo</button>
+  <button type="button" data-voce="pacco">Traccia il mio regalo</button>
   <button type="button" data-voce="suoni" id="voce-suoni"></button>
   {% if io.ruolo == 'admin' %}<button type="button" data-voce="controllo">Controllo</button>
   <button type="button" data-voce="elimina" id="elimina">Elimina chat</button>{% endif %}
@@ -36,30 +37,33 @@
     <label>Nuova parola admin<input autocapitalize="none" spellcheck="false" name="parola_admin" maxlength="100" placeholder="Non cambiare"></label>
     <label>Nuova parola destinatario<input autocapitalize="none" spellcheck="false" name="parola_destinatario" maxlength="100" placeholder="Non cambiare"></label>
     <button type="button" class="largo" id="cambia-avvio">Foto di accensione</button>
+    <button type="button" class="largo" id="apri-suono">Suono dei messaggi</button>
     <p id="esito" role="alert"></p>
   </form>
 </section>
 {% endif %}
-<section class="schermo regalo" data-schermo="regalo" hidden>
-  <div class="disco" id="disco" aria-hidden="true"><svg><use href="#cuore"/></svg></div>
-  <p class="operatore" id="regalo-titolo"></p>
-  <p id="regalo-stato" aria-live="polite"></p>
-  <a id="regalo-link" target="_blank" rel="noopener noreferrer" hidden>Apri il link</a>
-  {% if io.ruolo == 'admin' %}<button type="button" class="pillola" id="modifica-regalo">Modifica</button>{% endif %}
-  <audio id="traccia" preload="none"></audio>
+<section class="schermo pacco" data-schermo="pacco" hidden>
+  <div class="percorso" id="percorso" role="img"></div>
+  <p class="operatore" id="pacco-stato"></p>
+  <ol id="tappe"></ol>
 </section>
 {% if io.ruolo == 'admin' %}
-<section class="schermo controllo" data-schermo="modregalo" hidden>
-  <form id="modregalo" autocomplete="off">
-    <label>Titolo<input name="titolo" maxlength="60"></label>
-    <button type="button" class="largo" id="scegli-traccia">Scegli file audio</button>
-    <label>Link (facoltativo)<input name="link" inputmode="url" maxlength="500" autocapitalize="none" spellcheck="false" placeholder="https://"></label>
-    <label>Notifica: inizia al secondo<input name="inizio" inputmode="decimal" data-numeri maxlength="6"></label>
-    <label>Notifica: dura secondi (1-15)<input name="durata" inputmode="decimal" data-numeri maxlength="4"></label>
-    <p id="esito-regalo" role="alert"></p>
-    <button type="button" class="largo" id="prova-notifica">Prova la notifica</button>
+<section class="schermo controllo" data-schermo="modpacco" hidden>
+  <form id="modpacco" autocomplete="off">
+    <fieldset id="scelta-stato"><legend>Dov'è il pacco?</legend></fieldset>
+    <label>Nota (facoltativa)<input name="nota" maxlength="120"></label>
+    <p id="esito-pacco" role="alert"></p>
   </form>
-  <input type="file" id="file-traccia" accept="audio/*,.mp3,.m4a,.ogg,.wav" hidden>
+</section>
+<section class="schermo controllo" data-schermo="modsuono" hidden>
+  <form id="modsuono" autocomplete="off">
+    <button type="button" class="largo" id="scegli-suono">Scegli file audio</button>
+    <button type="button" class="largo" id="prova-suono">Prova il suono</button>
+    <p id="esito-suono" role="alert"></p>
+    <label>Inizia al secondo<input name="inizio" inputmode="decimal" data-numeri maxlength="6"></label>
+    <label>Dura al massimo secondi (1-15)<input name="durata" inputmode="decimal" data-numeri maxlength="4"></label>
+  </form>
+  <input type="file" id="file-suono" accept="audio/*,.mp3,.m4a,.ogg,.wav" hidden>
 </section>
 {% endif %}
 <section class="schermo visore" data-schermo="visore" hidden><img id="foto-grande" alt="Foto ricevuta"></section>
