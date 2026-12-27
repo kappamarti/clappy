@@ -35,6 +35,9 @@
         <span class="batteria" aria-hidden="true"><i></i><i></i><i></i></span>
       </div>
       {% block lcd %}{% endblock %}
+      <div class="avvio" id="avvio" hidden>
+        <div id="acceso" hidden><img id="foto-avvio" alt=""><span id="logo-avvio">Clappy</span></div>
+      </div>
       <div class="soft">
         <button type="button" data-tasto="ok" id="soft-ok">OK</button>
         <button type="button" data-tasto="indietro" id="soft-indietro"></button>
@@ -64,6 +67,7 @@
   </div>
 </main>
 <script src="{{ url_for('static', filename='tasti.js') }}"></script>
+<script src="{{ url_for('static', filename='avvio.js') }}"></script>
 {% block script %}{% endblock %}
 </body>
 </html>

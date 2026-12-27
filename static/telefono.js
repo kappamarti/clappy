@@ -68,7 +68,7 @@ const scriviSuoni = () => { $('voce-suoni').textContent = 'Suoni: ' + (Tasti.mut
 voci.forEach((v, i) => v.addEventListener('click', () => { Tasti.click(); scegli(i); apri(v.dataset.voce); }));
 
 document.addEventListener('tasto', ({ detail: t }) => {
-  if (!$('avvio').hidden) { premiInAvvio(); return; }
+  if (Avvio.attivo) { Avvio.salta(); return; }
   if (t === 'chiudi') { mostra('home'); return; }
   if (t === 'chiama') { if (schermo === 'scrivi') invia(); else apri('scrivi'); return; }
   if (schermo === 'home') {
@@ -406,41 +406,6 @@ if (ADMIN) {
 }
 
 /* ---------- Accensione del telefono ---------- */
-const DURATA_AVVIO = 4500;
-let fineAvvio = 0;
-
-function accendi(url) {
-  $('avvio').hidden = false;
-  $('spento').hidden = true;
-  $('acceso').hidden = false;
-  $('foto-avvio').hidden = !url;
-  $('logo-avvio').hidden = !!url;
-  if (url) $('foto-avvio').src = url;
-  Tasti.accensione();
-  clearTimeout(fineAvvio);
-  fineAvvio = setTimeout(finisciAvvio, DURATA_AVVIO);
-}
-function finisciAvvio() {
-  clearTimeout(fineAvvio);
-  $('avvio').hidden = $('acceso').hidden = true;
-}
-// Primo tasto: accende. Durante l'accensione: salta la presentazione.
-function premiInAvvio() {
-  if (!$('spento').hidden) accendi(urlAvvio);
-  else if (!$('acceso').hidden) { Tasti.zitto(); finisciAvvio(); }
-}
-$('avvio').addEventListener('click', premiInAvvio);
-
-let urlAvvio = $('app').dataset.avvio;
-async function preparaAvvio() {
-  if (urlAvvio) {
-    const img = new Image();
-    img.src = urlAvvio;
-    try { await img.decode(); } catch { urlAvvio = ''; }
-  }
-  if (await Tasti.audioPronto()) accendi(urlAvvio);
-  else $('spento').hidden = false;
-}
 if (ADMIN) {
   $('cambia-avvio').addEventListener('click', () => { Tasti.click(); $('file-avvio').click(); });
   $('file-avvio').addEventListener('change', async (e) => {
@@ -453,10 +418,19 @@ if (ADMIN) {
     try {
       const d = await chiama('/api/avvio', { method: 'POST', body: corpo });
       $('esito').textContent = 'Foto salvata';
-      accendi(d.foto); // anteprima di cio' che vedra' il destinatario
+      Avvio.accendi(d.foto); // anteprima di cio' che vedra' il destinatario
     } catch (err) { $('esito').textContent = err.risposta ? err.message : 'Rete assente. Riprova'; }
   });
-} else preparaAvvio();
+} else {
+  // Appena entrati la foto si e' gia' vista: non ripeterla.
+  let giaAcceso = false;
+  try {
+    giaAcceso = sessionStorage.getItem('clappy-acceso') === '1';
+    sessionStorage.removeItem('clappy-acceso');
+  } catch { /* memoria bloccata */ }
+  if (giaAcceso) document.querySelector('.coperchio').classList.add('gia-aperto');
+  else Avvio.accendi($('app').dataset.avvio);
+}
 
 /* ---------- Avvio ---------- */
 function orologio() {

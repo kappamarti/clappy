@@ -140,6 +140,14 @@ class TestClappy(unittest.TestCase):
         self.assertNotIn('inputmode="none"', self.anna.get("/").get_data(as_text=True))
         self.assertIn('inputmode="none"', self.beppe.get("/").get_data(as_text=True))
 
+    def test_login_dal_telefonino(self):
+        c = self.app.test_client()
+        r = c.post("/login", data={"parola": "no"}, headers=H)
+        self.assertEqual((r.status_code, r.get_json()["errore"]), (401, "Parola sbagliata"))
+        r = c.post("/login", data={"parola": "prova-beppe"}, headers=H)
+        self.assertEqual(r.get_json(), {"ruolo": "destinatario", "avvio": ""})
+        self.assertEqual(c.get("/api/messaggi").status_code, 200)
+
     def test_solo_il_login_scrive_il_cookie(self):
         self.assertNotIn("Set-Cookie", self.anna.get("/api/messaggi").headers)
         self.anna.post("/api/esci", headers=H)

@@ -184,15 +184,18 @@ def create_app(dati=None):
             return f(*a, **k)
         return dentro
 
+    def url_avvio():
+        foto_avvio = dati / "avvio.jpg"
+        if not foto_avvio.exists():
+            return ""
+        return url_for("foto_di_avvio", v=foto_avvio.stat().st_mtime_ns)
+
     @app.get("/")
     def telefono():
         if g.io is None:
             return redirect(url_for("login"))
         altro = db().execute("SELECT nome FROM utenti WHERE id != ?", (g.io["id"],)).fetchone()
-        foto_avvio = dati / "avvio.jpg"
-        avvio = (url_for("foto_di_avvio", v=foto_avvio.stat().st_mtime_ns)
-                 if foto_avvio.exists() else "")
-        return render_template("telefono.html", io=g.io, avvio=avvio,
+        return render_template("telefono.html", io=g.io, avvio=url_avvio(),
                                altro=altro["nome"] if altro else "?")
 
     @app.route("/login", methods=["GET", "POST"])
@@ -203,6 +206,13 @@ def create_app(dati=None):
             pronto = db().execute("SELECT COUNT(*) FROM utenti").fetchone()[0] == 2
             return render_template(
                 "login.html", errore=None if pronto else "Esegui prima crea_utenti.py")
+        con_js = request.headers.get("X-Clappy") == "1"
+
+        def rifiuta(errore, codice):
+            if con_js:
+                return jsonify(errore=errore), codice
+            return render_template("login.html", errore=errore), codice
+
         ip = request.headers.get("X-Real-IP") or request.remote_addr or "?"
         ora = time.time()
         con = db()
@@ -210,17 +220,19 @@ def create_app(dati=None):
         falliti = con.execute("SELECT COUNT(*) FROM tentativi WHERE ip = ?", (ip,)).fetchone()[0]
         if falliti >= MAX_TENTATIVI:
             con.commit()
-            return render_template("login.html", errore="SIM bloccata. Riprova fra 15 min"), 429
+            return rifiuta("SIM bloccata. Riprova fra 15 min", 429)
         u = di_chi_e(con, request.form.get("parola", "")[:MAX_PAROLA])
         if u is None:
             con.execute("INSERT INTO tentativi VALUES (?, ?)", (ip, ora))
             con.commit()
-            return render_template("login.html", errore="Parola sbagliata"), 401
+            return rifiuta("Parola sbagliata", 401)
         con.execute("DELETE FROM tentativi WHERE ip = ?", (ip,))
         con.commit()
         session.clear()
         session.permanent = True
         session["uid"], session["v"] = u["id"], u["password"][-12:]
+        if con_js:
+            return jsonify(ruolo=u["ruolo"], avvio=url_avvio())
         return redirect(url_for("telefono"))
 
     @app.post("/api/esci")

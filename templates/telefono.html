@@ -40,10 +40,6 @@
 {% endif %}
 <section class="schermo visore" data-schermo="visore" hidden><img id="foto-grande" alt="Foto ricevuta"></section>
 {% if io.ruolo == 'admin' %}<input type="file" id="file-avvio" accept="image/jpeg,image/png,image/gif,image/webp" hidden>{% endif %}
-<div class="avvio" id="avvio"{% if io.ruolo == 'admin' %} hidden{% endif %}>
-  <p id="spento" hidden>Premi un tasto<br>per accendere</p>
-  <div id="acceso" hidden><img id="foto-avvio" alt=""><span id="logo-avvio">Clappy</span></div>
-</div>
 <input type="file" id="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
 {% endblock %}
 {% block script %}<script id="app" src="{{ url_for('static', filename='telefono.js') }}" data-altro="{{ altro }}" data-avvio="{{ avvio }}" data-ruolo="{{ io.ruolo }}"></script>{% endblock %}
