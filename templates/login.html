@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block lcd %}
+<form class="schermo login" method="post" id="login">
+  <label>Nome<input name="nome" autocomplete="username" autocapitalize="none" maxlength="40" required autofocus></label>
+  <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="200" required></label>
+  <p role="alert">{{ errore or '' }}</p>
+  <button class="nascosto" tabindex="-1">Entra</button>
+</form>
+{% endblock %}
+{% block script %}<script src="{{ url_for('static', filename='login.js') }}"></script>{% endblock %}

@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+# Dati privati: database, foto, chiave segreta
+dati/
+dati-demo/
+.env
+.claude/

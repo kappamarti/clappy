@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block lcd %}
+<section class="schermo home" data-schermo="home">
+  <p class="operatore">{{ io.nome }}</p>
+  <p class="ora" id="ora"></p>
+  <p id="data"></p>
+  <p class="avviso" id="avviso" aria-live="polite" hidden><span class="busta"></span><span id="avviso-testo"></span></p>
+</section>
+<section class="schermo menu" data-schermo="menu" hidden>
+  <button type="button" data-voce="chat">Messaggi</button>
+  <button type="button" data-voce="scrivi">Scrivi</button>
+  <button type="button" data-voce="foto">Invia foto</button>
+  <button type="button" data-voce="suoni" id="voce-suoni"></button>
+  <button type="button" data-voce="esci">Spegni (esci)</button>
+</section>
+<section class="schermo chat" data-schermo="chat" hidden>
+  <button type="button" id="precedenti" hidden>Precedenti</button>
+  <div id="messaggi" role="log" aria-label="Messaggi"></div>
+</section>
+<section class="schermo scrivi" data-schermo="scrivi" hidden>
+  <div class="barra"><span id="modo">abc</span><button type="button" id="allega">+ Foto</button><span id="contatore">0</span></div>
+  <div class="allegato" id="allegato" hidden><canvas id="anteprima"></canvas><button type="button" id="togli">Togli</button></div>
+  <textarea id="testo" maxlength="2000" aria-label="Messaggio" placeholder="Scrivi..."></textarea>
+  <p id="errore" role="alert"></p>
+</section>
+<section class="schermo visore" data-schermo="visore" hidden><img id="foto-grande" alt="Foto ricevuta"></section>
+<input type="file" id="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
+{% endblock %}
+{% block script %}<script id="app" src="{{ url_for('static', filename='telefono.js') }}" data-altro="{{ altro }}"></script>{% endblock %}

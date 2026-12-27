@@ -1,0 +1,283 @@
+"""CLAPPY - messaggi fra un mittente (admin) e un destinatario, su un telefonino d'epoca."""
+import os
+import secrets
+import sqlite3
+import time
+import uuid
+from functools import wraps
+from pathlib import Path
+
+from flask import (Flask, abort, g, jsonify, redirect, render_template, request,
+                   send_from_directory, session, url_for)
+from PIL import Image, ImageOps
+from werkzeug.security import check_password_hash, generate_password_hash
+
+BASE = Path(__file__).resolve().parent
+MAX_TESTO = 2000
+MAX_LATO_FOTO = 1600
+PAGINA = 100
+MAX_TENTATIVI, FINESTRA_TENTATIVI = 10, 15 * 60
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS utenti (
+    id INTEGER PRIMARY KEY,
+    ruolo TEXT NOT NULL UNIQUE CHECK (ruolo IN ('admin', 'destinatario')),
+    nome TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password TEXT NOT NULL,
+    consegnato_id INTEGER NOT NULL DEFAULT 0,  -- ultimo messaggio arrivato sul suo telefono
+    letto_id INTEGER NOT NULL DEFAULT 0        -- ultimo messaggio che ha letto
+);
+CREATE TABLE IF NOT EXISTS messaggi (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utente_id INTEGER NOT NULL REFERENCES utenti(id),
+    testo TEXT NOT NULL,
+    foto TEXT,
+    creato REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tentativi (ip TEXT NOT NULL, quando REAL NOT NULL);
+"""
+
+
+def cartella_dati():
+    return Path(os.environ.get("CLAPPY_DATI", BASE / "dati"))
+
+
+def apri_db(dati):
+    con = sqlite3.connect(Path(dati) / "clappy.db", timeout=10)
+    con.row_factory = sqlite3.Row
+    return con
+
+
+def prepara_dati(dati):
+    """Crea cartelle e tabelle; restituisce la chiave segreta delle sessioni."""
+    dati = Path(dati)
+    (dati / "foto").mkdir(parents=True, exist_ok=True)
+    con = apri_db(dati)
+    con.executescript(SCHEMA)
+    con.close()
+    chiave = dati / "chiave_segreta"
+    if not chiave.exists():
+        # Scrittura atomica: due processi all'avvio non devono avere chiavi diverse.
+        tmp = dati / f"chiave.{uuid.uuid4().hex}"
+        tmp.write_text(secrets.token_hex(32))
+        try:
+            os.link(tmp, chiave)
+        except FileExistsError:
+            pass
+        finally:
+            tmp.unlink()
+    return chiave.read_text().strip()
+
+
+def salva_utente(con, ruolo, nome, password):
+    con.execute(
+        """INSERT INTO utenti (ruolo, nome, password) VALUES (?, ?, ?)
+           ON CONFLICT(ruolo) DO UPDATE SET nome = excluded.nome, password = excluded.password""",
+        (ruolo, nome, generate_password_hash(password)))
+    con.commit()
+
+
+def create_app(dati=None):
+    dati = Path(dati or cartella_dati()).resolve()
+    app = Flask(__name__)
+    app.config.update(
+        SECRET_KEY=prepara_dati(dati),
+        MAX_CONTENT_LENGTH=20 * 1024 * 1024,
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        # Su PythonAnywhere il sito e' in HTTPS; in locale no.
+        SESSION_COOKIE_SECURE="PYTHONANYWHERE_DOMAIN" in os.environ,
+        PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 90,
+    )
+
+    def db():
+        if "db" not in g:
+            g.db = apri_db(dati)
+        return g.db
+
+    @app.teardown_appcontext
+    def chiudi_db(_exc):
+        con = g.pop("db", None)
+        if con is not None:
+            con.close()
+
+    @app.before_request
+    def carica_utente():
+        g.io = None
+        if request.endpoint != "static" and session.get("uid"):
+            g.io = db().execute("SELECT * FROM utenti WHERE id = ?", (session["uid"],)).fetchone()
+            # Cambiare la password scollega i telefoni gia' connessi.
+            if g.io and session.get("v") != g.io["password"][-12:]:
+                g.io = None
+
+    @app.after_request
+    def sicurezza(r):
+        r.headers["Content-Security-Policy"] = (
+            "default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'")
+        r.headers["X-Content-Type-Options"] = "nosniff"
+        r.headers["Referrer-Policy"] = "no-referrer"
+        if request.path.startswith("/api/"):
+            r.headers["Cache-Control"] = "no-store"
+        return r
+
+    def api(f):
+        @wraps(f)
+        def dentro(*a, **k):
+            if g.io is None:
+                return jsonify(errore="Accesso scaduto"), 401
+            # Header che un form di un altro sito non puo' inviare (anti-CSRF).
+            if request.method == "POST" and request.headers.get("X-Clappy") != "1":
+                return jsonify(errore="Richiesta non valida"), 403
+            return f(*a, **k)
+        return dentro
+
+    @app.get("/")
+    def telefono():
+        if g.io is None:
+            return redirect(url_for("login"))
+        altro = db().execute("SELECT nome FROM utenti WHERE id != ?", (g.io["id"],)).fetchone()
+        return render_template("telefono.html", io=g.io, altro=altro["nome"] if altro else "?")
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        if g.io is not None:
+            return redirect(url_for("telefono"))
+        if request.method == "GET":
+            pronto = db().execute("SELECT COUNT(*) FROM utenti").fetchone()[0] == 2
+            return render_template(
+                "login.html", errore=None if pronto else "Esegui prima crea_utenti.py")
+        ip = request.headers.get("X-Real-IP") or request.remote_addr or "?"
+        ora = time.time()
+        con = db()
+        con.execute("DELETE FROM tentativi WHERE quando < ?", (ora - FINESTRA_TENTATIVI,))
+        falliti = con.execute("SELECT COUNT(*) FROM tentativi WHERE ip = ?", (ip,)).fetchone()[0]
+        if falliti >= MAX_TENTATIVI:
+            con.commit()
+            return render_template("login.html", errore="SIM bloccata. Riprova fra 15 min"), 429
+        u = con.execute("SELECT * FROM utenti WHERE nome = ?",
+                        (request.form.get("nome", "").strip(),)).fetchone()
+        if u is None or not check_password_hash(u["password"], request.form.get("password", "")):
+            con.execute("INSERT INTO tentativi VALUES (?, ?)", (ip, ora))
+            con.commit()
+            return render_template("login.html", errore="Nome o password errati"), 401
+        con.execute("DELETE FROM tentativi WHERE ip = ?", (ip,))
+        con.commit()
+        session.clear()
+        session.permanent = True
+        session["uid"], session["v"] = u["id"], u["password"][-12:]
+        return redirect(url_for("telefono"))
+
+    @app.post("/api/esci")
+    @api
+    def esci():
+        session.clear()
+        return jsonify(ok=True)
+
+    def leggi_id(valore):
+        try:
+            return max(0, int(valore))
+        except (TypeError, ValueError):
+            abort(400)
+
+    def avanza(colonna, fino_a):
+        """Sposta in avanti (mai indietro) il segno di consegna o di lettura."""
+        con = db()
+        massimo = con.execute("SELECT COALESCE(MAX(id), 0) FROM messaggi").fetchone()[0]
+        fino_a = min(fino_a, massimo)
+        if fino_a > g.io[colonna]:
+            con.execute(f"UPDATE utenti SET {colonna} = MAX({colonna}, ?) WHERE id = ?",
+                        (fino_a, g.io["id"]))
+            con.commit()
+
+    def in_json(m):
+        return {"id": m["id"], "mio": m["utente_id"] == g.io["id"], "testo": m["testo"],
+                "foto": url_for("foto", nome=m["foto"]) if m["foto"] else None,
+                "creato": m["creato"]}
+
+    @app.get("/api/messaggi")
+    @api
+    def messaggi():
+        con = db()
+        if "prima" in request.args:  # messaggi piu' vecchi
+            righe = con.execute("SELECT * FROM messaggi WHERE id < ? ORDER BY id DESC LIMIT ?",
+                                (leggi_id(request.args["prima"]), PAGINA)).fetchall()[::-1]
+            return jsonify(messaggi=[in_json(m) for m in righe], altri=len(righe) == PAGINA)
+        dopo = leggi_id(request.args.get("dopo", 0))
+        if dopo:
+            # Il telefono dichiara di avere gia' ricevuto tutto fino a "dopo".
+            avanza("consegnato_id", dopo)
+            righe = con.execute("SELECT * FROM messaggi WHERE id > ? ORDER BY id LIMIT ?",
+                                (dopo, PAGINA)).fetchall()
+        else:
+            righe = con.execute("SELECT * FROM messaggi ORDER BY id DESC LIMIT ?",
+                                (PAGINA,)).fetchall()[::-1]
+        altro = con.execute("SELECT consegnato_id, letto_id FROM utenti WHERE id != ?",
+                            (g.io["id"],)).fetchone()
+        non_letti = con.execute(
+            "SELECT COUNT(*) FROM messaggi WHERE id > ? AND utente_id != ?",
+            (g.io["letto_id"], g.io["id"])).fetchone()[0]
+        return jsonify(messaggi=[in_json(m) for m in righe], altri=len(righe) == PAGINA,
+                       consegnato=altro["consegnato_id"] if altro else 0,
+                       letto=altro["letto_id"] if altro else 0, non_letti=non_letti)
+
+    @app.post("/api/letto")
+    @api
+    def letto():
+        fino_a = leggi_id((request.get_json(silent=True) or {}).get("id"))
+        avanza("consegnato_id", fino_a)
+        avanza("letto_id", fino_a)
+        return jsonify(ok=True)
+
+    def salva_foto(file):
+        """Ricomprime sempre: verifica che sia un'immagine e toglie i metadati (GPS compreso)."""
+        try:
+            with Image.open(file.stream, formats=["JPEG", "PNG", "GIF", "WEBP"]) as img:
+                img.draft("RGB", (MAX_LATO_FOTO, MAX_LATO_FOTO))
+                img = ImageOps.exif_transpose(img)
+                img.thumbnail((MAX_LATO_FOTO, MAX_LATO_FOTO))
+                img = img.convert("RGBA")
+                sfondo = Image.new("RGB", img.size, "white")
+                sfondo.paste(img, mask=img.getchannel("A"))
+        except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+            return None
+        nome = uuid.uuid4().hex + ".jpg"
+        sfondo.save(dati / "foto" / nome, "JPEG", quality=85)
+        return nome
+
+    @app.post("/api/invia")
+    @api
+    def invia():
+        testo = request.form.get("testo", "").strip()
+        file = request.files.get("foto")
+        if len(testo) > MAX_TESTO:
+            return jsonify(errore="Messaggio troppo lungo"), 400
+        nome = None
+        if file and file.filename:
+            nome = salva_foto(file)
+            if nome is None:
+                return jsonify(errore="Foto non valida"), 400
+        if not testo and not nome:
+            return jsonify(errore="Messaggio vuoto"), 400
+        db().execute("INSERT INTO messaggi (utente_id, testo, foto, creato) VALUES (?, ?, ?, ?)",
+                     (g.io["id"], testo, nome, time.time()))
+        db().commit()
+        return jsonify(ok=True), 201
+
+    @app.get("/foto/<nome>")
+    def foto(nome):
+        if g.io is None:
+            abort(401)
+        r = send_from_directory(dati / "foto", nome, mimetype="image/jpeg", max_age=86400)
+        r.cache_control.public = False
+        r.cache_control.private = True
+        return r
+
+    @app.errorhandler(413)
+    def troppo_grande(_e):
+        return jsonify(errore="Foto troppo grande (max 20 MB)"), 413
+
+    return app
+
+
+if __name__ == "__main__":
+    create_app().run(port=int(os.environ.get("PORT", 5000)))

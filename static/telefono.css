@@ -1,0 +1,144 @@
+/* Tutto l'aspetto del telefonino e' qui: cambia questi colori per cambiare "cover". */
+:root {
+  --scocca: #2d4580;
+  --scocca-chiara: #5672b4;
+  --scocca-scura: #15213f;
+  --tasto: #e6e9ef;
+  --tasto-ombra: #98a1b5;
+  --lcd: #b4c84a;
+  --lcd-scuro: #9fb43a;
+  --inchiostro: #1c2808;
+  --letto: #0a35c9;
+  --tavolo: #d9d4c7;
+}
+@font-face { font-family: "Clappy LCD"; src: url("clappy-lcd.woff") format("woff"); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  background: var(--tavolo); display: grid; place-items: center; overflow: hidden;
+  font-family: "Clappy LCD", ui-monospace, Consolas, monospace; color: var(--inchiostro);
+}
+button, input, textarea { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; }
+button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+/* --- Scocca --- */
+.telefono {
+  width: min(100vw, 410px); height: min(100dvh, 860px);
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 16px 22px max(24px, env(safe-area-inset-bottom));
+  border-radius: 64px 64px 84px 84px / 48px 48px 72px 72px;
+  background: linear-gradient(100deg, var(--scocca-chiara), var(--scocca) 18% 80%, var(--scocca-scura));
+  box-shadow: inset 0 3px 3px #ffffff59, inset 0 -8px 14px #0006, 0 18px 34px #0000004d;
+}
+.testa { display: grid; justify-items: center; gap: 8px; }
+.altoparlante {
+  width: 76px; height: 9px; border-radius: 9px; box-shadow: inset 0 1px 3px #000, 0 1px 0 #ffffff40;
+  background: repeating-linear-gradient(90deg, #0b1122 0 5px, #33415f 5px 8px);
+}
+.marca { color: #eef1f8; font-size: 18px; letter-spacing: 4px; }
+.cornice {
+  flex: 1; min-height: 0; padding: 13px; border-radius: 20px 20px 38px 38px;
+  background: #10182c; box-shadow: inset 0 2px 7px #000, 0 1px 0 #ffffff40;
+}
+
+/* --- Display --- */
+.lcd {
+  height: 100%; display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 7px 7px 20px 20px; font-size: 16px; line-height: 1.3;
+  background: linear-gradient(var(--lcd), var(--lcd-scuro)); box-shadow: inset 0 2px 9px #0007;
+}
+.stato, .soft { display: flex; justify-content: space-between; align-items: center; flex: none; }
+.stato { padding: 9px 12px 6px; gap: 10px; }
+#titolo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.segnale, .batteria { display: flex; align-items: flex-end; gap: 2px; height: 14px; flex: none; }
+.segnale i { width: 4px; height: 4px; background: currentColor; }
+.segnale i:nth-child(2) { height: 7px; }
+.segnale i:nth-child(3) { height: 10px; }
+.segnale i:nth-child(4) { height: 14px; }
+.segnale.assente i:not(:first-child) { opacity: .18; }
+.batteria { border: 2px solid; padding: 2px; }
+.batteria i { width: 4px; height: 100%; background: currentColor; }
+.soft { padding: 2px 6px 6px; }
+.soft button { padding: 8px 10px; min-width: 60px; min-height: 36px; text-align: left; }
+.soft button:last-child { text-align: right; }
+.schermo { flex: 1; min-height: 0; padding: 4px 12px; }
+.lcd :focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 1px; }
+
+.home { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+.operatore { font-size: 24px; overflow-wrap: anywhere; }
+.ora { font-size: 64px; line-height: 1; }
+.avviso { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.busta { width: 24px; height: 16px; border: 2px solid; position: relative; overflow: hidden; animation: lampeggia 1.2s steps(2, jump-none) infinite; }
+.busta::before { content: ""; position: absolute; left: 3px; top: -9px; width: 14px; height: 14px; border: 2px solid; transform: rotate(45deg); }
+@keyframes lampeggia { to { opacity: .15; } }
+
+.menu { overflow-y: auto; }
+.menu button { display: block; width: 100%; text-align: left; padding: 10px; font-size: 20px; }
+.menu button.scelta { background: var(--inchiostro); color: var(--lcd); }
+
+.chat { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--inchiostro) transparent; }
+#messaggi { display: flex; flex-direction: column; gap: 10px; padding: 4px 0; }
+#precedenti { display: block; margin: 4px auto; padding: 8px; text-decoration: underline; }
+.giorno, .vuoto { text-align: center; }
+.giorno { border-bottom: 2px dotted; }
+.vuoto { padding-top: 30%; }
+.msg { max-width: 88%; align-self: flex-start; border: 2px solid; padding: 7px 9px 5px; }
+.msg.mio { align-self: flex-end; background: #1c280821; }
+.msg .corpo { white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg a { color: inherit; text-underline-offset: 3px; }
+.msg .foto { display: block; max-width: 100%; }
+canvas { display: block; max-width: 100%; image-rendering: pixelated; }
+.msg .piede { display: flex; justify-content: flex-end; align-items: center; gap: 7px; margin-top: 3px; }
+.spunte { width: 24px; height: 12px; fill: currentColor; shape-rendering: crispEdges; }
+.spunte.letto { color: var(--letto); }
+
+.scrivi { display: flex; flex-direction: column; gap: 6px; }
+.barra { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid; }
+.barra button, .allegato button { padding: 7px; text-decoration: underline; }
+.allegato { display: flex; align-items: center; gap: 10px; flex: none; }
+#testo { flex: 1; min-height: 0; width: 100%; resize: none; font-size: 18px; line-height: 1.35; outline: none !important; }
+#testo::placeholder { color: inherit; opacity: .75; }
+
+.visore { display: grid; place-items: center; }
+.visore img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
+
+.login { display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.login input { display: block; width: 100%; border: 2px solid; padding: 9px; margin-top: 5px; font-size: 18px; }
+.login p { min-height: 1.3em; }
+.nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* --- Tasti --- */
+.comandi { display: grid; grid-template-columns: 1fr 1.1fr 1fr; gap: 16px; align-items: center; }
+.tasto, .bilico {
+  background: linear-gradient(#fff, var(--tasto) 45%, var(--tasto-ombra));
+  box-shadow: 0 3px 0 #0b1226, 0 5px 7px #0006, inset 0 1px 0 #fff; color: #1a2646;
+}
+.tasto { border-radius: 50% / 46%; height: 46px; display: flex; align-items: center; justify-content: center; gap: 7px; }
+.tasto b { font-size: 24px; font-weight: 400; line-height: 1; }
+.tasto small { font-size: 14px; }
+.tasto.lungo { height: 34px; border-radius: 20px; }
+.tasto .trattino { width: 26px; height: 4px; background: var(--scocca); }
+.tasto:active, .tasto.giu { transform: translateY(3px); box-shadow: 0 0 0 #0b1226, inset 0 2px 5px #0005; }
+.bilico { display: flex; border-radius: 26px; overflow: hidden; height: 46px; }
+.bilico button { flex: 1; display: grid; place-items: center; }
+.bilico button:active { background: #0002; }
+.freccia { border: 8px solid transparent; border-top: 10px solid var(--scocca); border-bottom: 0; }
+.freccia.su { transform: rotate(180deg); }
+.tastiera { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px 16px; }
+.telefono button:focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
+.lcd button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: -2px; }
+
+@media (max-width: 480px) {
+  body { background: var(--scocca-scura); }
+  .telefono { height: 100dvh; padding-inline: 14px; border-radius: 34px 34px 48px 48px; box-shadow: inset 0 3px 3px #ffffff59, inset 0 -8px 14px #0006; }
+}
+@media (max-height: 700px) {
+  .telefono { gap: 8px; padding-top: 10px; padding-bottom: 14px; }
+  .tasto, .bilico { height: 36px; }
+  .tasto.lungo { height: 30px; }
+  .tastiera { row-gap: 7px; }
+  .cornice { padding: 8px; }
+  .altoparlante { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .busta { animation: none; } }

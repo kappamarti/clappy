@@ -1,0 +1,66 @@
+# CLAPPY
+
+Un telefonino d'altri tempi nel browser: un **admin** (mittente) e un **destinatario** si scambiano
+messaggi, link e foto su un display LCD verde.
+
+- ✓ inviato · ✓✓ consegnato · ✓✓ **blu** letto (la conversazione è stata aperta davvero)
+- Foto a pixel nella chat, a colori toccandole
+- Si scrive con i tasti del telefonino (`#` cambia abc/ABC/123) o toccando il testo con la tastiera normale
+- Si installa dal browser con "Aggiungi a schermata Home"
+
+Flask + SQLite, nessun servizio esterno. I messaggi arrivano con un controllo ogni 3 secondi mentre
+la pagina è aperta; ad app chiusa non arrivano notifiche.
+
+## Provarlo sul computer (Windows)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python tools\demo.py
+```
+
+Apri <http://localhost:5055>. Utenti di prova in `tools/demo.py`; per usarli insieme apri il secondo in
+una finestra in incognito. Test: `.venv\Scripts\python -m unittest discover tests`.
+
+## Pubblicarlo su PythonAnywhere
+
+Sostituisci `UTENTE` (PythonAnywhere) e `GITHUB` (GitHub).
+
+1. **Consoles → Bash**:
+
+   ```bash
+   git clone https://github.com/GITHUB/clappy.git ~/clappy
+   python3 -m venv ~/.virtualenvs/clappy
+   ~/.virtualenvs/clappy/bin/pip install -r ~/clappy/requirements.txt
+   cd ~/clappy && ~/.virtualenvs/clappy/bin/python crea_utenti.py
+   python3 --version
+   ```
+
+   `crea_utenti.py` chiede nomi e password dei due utenti.
+2. **Web → Add a new web app → Manual configuration**, con la stessa versione di Python stampata sopra.
+3. Nella pagina **Web** imposta:
+   - Source code: `/home/UTENTE/clappy`
+   - Virtualenv: `/home/UTENTE/.virtualenvs/clappy`
+   - Static files: URL `/static/` → `/home/UTENTE/clappy/static`
+   - **Force HTTPS: Enabled**
+4. Apri il **WSGI configuration file** e sostituisci tutto con:
+
+   ```python
+   import sys
+   sys.path.insert(0, "/home/UTENTE/clappy")
+   from wsgi import application
+   ```
+5. **Reload**, poi apri `https://UTENTE.pythonanywhere.com`.
+
+Aggiornare: `cd ~/clappy && git pull`, poi **Reload**.
+Cambiare una password: riesegui `crea_utenti.py` (scollega i telefoni già connessi).
+
+## Dati
+
+Database, foto e chiave segreta stanno in `dati/`, esclusa da git: per un backup copia quella cartella.
+I messaggi non sono cifrati sul server.
+
+## Cambiare aspetto
+
+Colori e forme sono in `static/telefono.css` (le variabili in cima sono la "cover").
+Font e icone si rigenerano con `tools/crea_grafica.py`.
