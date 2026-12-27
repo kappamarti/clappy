@@ -512,19 +512,25 @@ if (ADMIN) {
 
 /* ---------- Accensione del telefono ---------- */
 if (ADMIN) {
-  $('cambia-avvio').addEventListener('click', () => { Tasti.click(); $('file-avvio').click(); });
+  // Finche' la foto manca, l'invito a caricarla sta anche nella schermata iniziale.
+  const invito = $('manca-avvio');
+  const esitoFoto = (testo) => { $('esito').textContent = testo; if (invito) invito.textContent = testo; };
+  for (const b of [$('cambia-avvio'), invito]) {
+    b?.addEventListener('click', () => { Tasti.click(); $('file-avvio').click(); });
+  }
   $('file-avvio').addEventListener('change', async (e) => {
     const scelta = e.target.files[0];
     e.target.value = '';
     if (!scelta) return;
     const corpo = new FormData();
     corpo.append('foto', scelta);
-    $('esito').textContent = 'Carico...';
+    esitoFoto('Carico...');
     try {
       const d = await chiama('/api/avvio', { method: 'POST', body: corpo });
-      $('esito').textContent = 'Foto salvata';
+      esitoFoto('Foto salvata');
+      invito?.remove();
       Avvio.accendi(d.foto); // anteprima di cio' che vedra' il destinatario
-    } catch (err) { $('esito').textContent = err.risposta ? err.message : 'Rete assente. Riprova'; }
+    } catch (err) { esitoFoto(err.risposta ? err.message : 'Rete assente. Riprova'); }
   });
 } else {
   // Appena entrati la foto si e' gia' vista: non ripeterla.

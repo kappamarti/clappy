@@ -8,7 +8,8 @@ messaggi, link e foto su un cellulare a conchiglia rosa.
 - Si scrive con i tasti del telefonino (`#` cambia Abc/abc/ABC/123; con Abc la maiuscola a inizio frase è automatica): la tastiera dello smartphone
   si apre solo all'admin, toccando il testo
 - Quando il destinatario apre l'app il telefono "si accende" con foto e musichetta. La foto si carica da
-  **Controllo → Foto di accensione** e resta in `dati/`, fuori dalla repo
+  **Controllo → Foto di accensione** e resta in `dati/`, fuori dalla repo.
+  In alternativa carica un JPEG chiamato `avvio.jpg` in `~/clappy/dati/` dalla pagina **Files** di PythonAnywhere
 - Solo due persone: si entra con una **parola segreta**, che decide anche il ruolo (maiuscole e minuscole non contano)
 - L'admin ha il menu **Controllo**: nomi, parole segrete, foto di accensione. Solo l'admin può eliminare: un messaggio
   con la ×, tutta la chat con **Menu → Elimina chat**

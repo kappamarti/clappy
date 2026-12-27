@@ -6,6 +6,7 @@
   <p class="ora" id="ora"></p>
   <p id="data"></p>
   <p class="avviso" id="avviso" aria-live="polite" hidden><span class="busta"></span><span id="avviso-testo"></span></p>
+  {% if io.ruolo == 'admin' and not avvio %}<button type="button" class="pillola" id="manca-avvio">Carica la foto di accensione</button>{% endif %}
 </section>
 <section class="schermo menu" data-schermo="menu" hidden>
   <button type="button" data-voce="chat">Messaggi</button>
