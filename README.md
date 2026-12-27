@@ -24,12 +24,12 @@ una finestra in incognito. Test: `.venv\Scripts\python -m unittest discover test
 
 ## Pubblicarlo su PythonAnywhere
 
-Sostituisci `UTENTE` (PythonAnywhere) e `GITHUB` (GitHub).
+Sostituisci `UTENTE` con il tuo nome utente PythonAnywhere.
 
 1. **Consoles → Bash**:
 
    ```bash
-   git clone https://github.com/GITHUB/clappy.git ~/clappy
+   git clone https://github.com/kappamarti/clappy.git ~/clappy
    python3 -m venv ~/.virtualenvs/clappy
    ~/.virtualenvs/clappy/bin/pip install -r ~/clappy/requirements.txt
    cd ~/clappy && ~/.virtualenvs/clappy/bin/python crea_utenti.py
