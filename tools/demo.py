@@ -1,5 +1,5 @@
 """Avvia una copia di prova su http://localhost:5055 con dati finti in dati-demo/.
-Utenti: Admin / prova-admin  e  Amico / prova-amico. Solo per uso locale."""
+Parole segrete: DEMO ADMIN e DEMO AMICO. Solo per uso locale."""
 import sys
 from pathlib import Path
 
@@ -12,7 +12,7 @@ if __name__ == "__main__":
     app = create_app(dati)
     con = apri_db(dati)
     if not con.execute("SELECT 1 FROM utenti").fetchone():
-        salva_utente(con, "admin", "Admin", "prova-admin")
-        salva_utente(con, "destinatario", "Amico", "prova-amico")
+        salva_utente(con, "admin", "Admin", "DEMO ADMIN")
+        salva_utente(con, "destinatario", "Amico", "DEMO AMICO")
     con.close()
     app.run(host="localhost", port=5055)

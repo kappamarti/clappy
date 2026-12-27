@@ -1,8 +1,7 @@
 {% extends 'base.html' %}
 {% block lcd %}
 <form class="schermo login" method="post" id="login">
-  <label>Nome<input name="nome" autocomplete="username" autocapitalize="none" maxlength="40" required autofocus></label>
-  <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="200" required></label>
+  <label>Parola segreta<input name="parola" type="password" autocomplete="current-password" maxlength="100" required autofocus></label>
   <p role="alert">{{ errore or '' }}</p>
   <button class="nascosto" tabindex="-1">Entra</button>
 </form>

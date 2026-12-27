@@ -119,11 +119,20 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 #errore:empty { display: none; }
 #errore, .login p { font-weight: 700; }
 
+.controllo { overflow-y: auto; }
+.controllo form { display: grid; gap: 8px; padding-bottom: 8px; font-size: 14px; font-weight: 700; }
+.login input::placeholder, .controllo input::placeholder { color: #765478; opacity: 1; }
+.controllo p:empty { display: none; }
+#svuota { padding: 9px; border-radius: 11px; background: #fff; color: #b8006c; font-weight: 700; }
+.msg .cancella { margin-right: auto; padding: 2px 9px; font-size: 16px; line-height: 1.2; border-radius: 9px; color: #765478; }
+.cancella.conferma, #svuota.conferma { background: #b8006c; color: #fff; }
+.msg .cancella.conferma { font-size: 13px; font-weight: 700; }
+
 .visore { display: grid; place-items: center; }
 .visore img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border-radius: 6px; }
 
 .login { display: flex; flex-direction: column; justify-content: center; gap: 10px; font-weight: 700; }
-.login input { display: block; width: 100%; padding: 9px 12px; margin-top: 3px; font-size: 17px; font-weight: 400; background: #fff; border-radius: 11px; }
+.login input, .controllo input { display: block; width: 100%; padding: 9px 12px; margin-top: 3px; font-size: 17px; font-weight: 400; background: #fff; border-radius: 11px; }
 .login p { min-height: 1.35em; }
 .nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 

@@ -1,13 +1,13 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
-const ALTRO = $('app').dataset.altro;
+const ALTRO = $('app').dataset.altro, ADMIN = $('app').dataset.ruolo === 'admin';
 const ATTESA_VISIBILE = 3000, ATTESA_NASCOSTA = 20000;
 
 const chat = document.querySelector('.chat'), testo = $('testo'), file = $('file');
 const voci = [...document.querySelectorAll('.menu button')];
 let schermo = 'home', voce = 0;
 let messaggi = [], altriVecchi = false, consegnato = 0, letto = 0, nonLetti = 0, segnatoLetto = 0;
-let foto = null, invioInCorso = false, primaVolta = true;
+let foto = null, invioInCorso = false, primaVolta = true, revisione = null;
 
 /* ---------- Schermate ---------- */
 const SCHERMI = {
@@ -15,6 +15,7 @@ const SCHERMI = {
   menu: { titolo: 'Menu', ok: 'OK', indietro: 'Indietro' },
   chat: { titolo: ALTRO, ok: 'Scrivi', indietro: 'Indietro' },
   scrivi: { titolo: 'A: ' + ALTRO, ok: 'Invia', indietro: 'Indietro' },
+  controllo: { titolo: 'Controllo', ok: 'Salva', indietro: 'Indietro' },
   visore: { titolo: 'Foto', ok: '', indietro: 'Indietro' },
 };
 
@@ -49,6 +50,7 @@ async function apri(nome) {
   if (nome === 'chat') mostra('chat');
   else if (nome === 'scrivi') { mostra('scrivi'); testo.focus(); }
   else if (nome === 'foto') file.click();
+  else if (nome === 'controllo') mostra('controllo');
   else if (nome === 'suoni') { Tasti.cambiaMuto(); scriviSuoni(); }
   else if (nome === 'esci') {
     try { await chiama('/api/esci', { method: 'POST' }); location.href = '/login'; } catch { senzaRete(true); }
@@ -81,6 +83,12 @@ document.addEventListener('tasto', ({ detail: t }) => {
     else if (t === 'indietro') { if (testo.value) Tasti.cancella(testo); else mostra('chat'); }
     else if (t === 'su' || t === 'giu') testo.scrollBy({ top: t === 'su' ? -50 : 50 });
     else Tasti.scrivi(testo, t);
+  } else if (schermo === 'controllo') {
+    const campo = document.activeElement?.matches('#controllo input') ? document.activeElement : null;
+    if (t === 'ok') salvaControllo();
+    else if (t === 'indietro') { if (campo?.value) Tasti.cancella(campo); else mostra('menu'); }
+    else if (t === 'su' || t === 'giu') document.querySelector('.controllo').scrollBy({ top: t === 'su' ? -90 : 90 });
+    else if (campo) Tasti.scrivi(campo, t);
   } else if (schermo === 'visore' && t === 'indietro') mostraDopoVisore();
 });
 
@@ -105,6 +113,18 @@ async function scarica() {
     do {
       const dopo = messaggi.at(-1)?.id ?? 0;
       d = await chiama('/api/messaggi?dopo=' + dopo);
+      if (revisione !== null && d.revisione !== revisione) {
+        // L'admin ha cancellato qualcosa: si riparte dalla conversazione aggiornata.
+        const visti = messaggi.at(-1)?.id ?? 0;
+        d = await chiama('/api/messaggi?dopo=0');
+        messaggi = d.messaggi;
+        altriVecchi = d.altri;
+        revisione = d.revisione;
+        nuovi = messaggi.filter((m) => m.id > visti);
+        disegna(false);
+        break;
+      }
+      revisione = d.revisione;
       if (!dopo) altriVecchi = d.altri;
       messaggi.push(...d.messaggi);
       nuovi.push(...d.messaggi);
@@ -240,6 +260,13 @@ function creaMessaggio(m, quando) {
   if (m.testo) { const p = el('p', 'corpo'); conLink(p, m.testo); div.append(p); }
   const piede = el('p', 'piede', quando.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }));
   if (m.mio) piede.append(spunte(m));
+  if (ADMIN) {
+    const x = el('button', 'cancella', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Cancella messaggio');
+    conConferma(x, 'Cancellare?', () => chiama('/api/messaggi/' + m.id, { method: 'DELETE' }));
+    piede.prepend(x);
+  }
   div.append(piede);
   return div;
 }
@@ -311,6 +338,56 @@ async function invia() {
     invioInCorso = testo.readOnly = false;
     aggiornaTasti();
   }
+}
+
+/* ---------- Controllo (solo admin) ---------- */
+// Il primo tocco chiede conferma, il secondo entro 4 secondi esegue.
+function conConferma(bottone, domanda, azione) {
+  const normale = bottone.textContent;
+  let attesa = 0;
+  const ripristina = () => { attesa = 0; bottone.textContent = normale; bottone.classList.remove('conferma'); };
+  bottone.addEventListener('click', async () => {
+    Tasti.click();
+    if (!attesa) {
+      bottone.textContent = domanda;
+      bottone.classList.add('conferma');
+      attesa = setTimeout(ripristina, 4000);
+      return;
+    }
+    clearTimeout(attesa);
+    ripristina();
+    bottone.disabled = true;
+    try { await azione(); await aggiorna(); } catch { senzaRete(true); }
+    bottone.disabled = false;
+  });
+}
+
+let salvataggio = false;
+async function salvaControllo() {
+  if (salvataggio) return;
+  salvataggio = true;
+  $('esito').textContent = 'Salvo...';
+  try {
+    await chiama('/api/controllo', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(new FormData($('controllo')))),
+    });
+    location.reload(); // riparte con i nomi nuovi
+  } catch (e) {
+    $('esito').textContent = e.risposta ? e.message : 'Rete assente. Riprova';
+    $('esito').scrollIntoView({ block: 'nearest' });
+    salvataggio = false;
+  }
+}
+if (ADMIN) {
+  $('controllo').addEventListener('submit', (e) => { e.preventDefault(); salvaControllo(); });
+  $('controllo').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); salvaControllo(); }
+  });
+  conConferma($('svuota'), 'Cancellare tutto?', async () => {
+    await chiama('/api/messaggi', { method: 'DELETE' });
+    $('esito').textContent = 'Chat svuotata';
+  });
 }
 
 /* ---------- Avvio ---------- */

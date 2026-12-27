@@ -22,11 +22,11 @@ class TestClappy(unittest.TestCase):
         salva_utente(con, "admin", "Anna", "prova-anna")
         salva_utente(con, "destinatario", "Beppe", "prova-beppe")
         con.close()
-        self.anna, self.beppe = self.entra("Anna", "prova-anna"), self.entra("beppe", "prova-beppe")
+        self.anna, self.beppe = self.entra("prova-anna"), self.entra(" Prova-BEPPE ")
 
-    def entra(self, nome, password):
+    def entra(self, parola):
         c = self.app.test_client()
-        self.assertEqual(c.post("/login", data={"nome": nome, "password": password}).status_code, 302)
+        self.assertEqual(c.post("/login", data={"parola": parola}).status_code, 302)
         return c
 
     def invia(self, c, **dati):
@@ -74,14 +74,53 @@ class TestClappy(unittest.TestCase):
     def test_blocco_tentativi(self):
         c = self.app.test_client()
         for _ in range(MAX_TENTATIVI):
-            self.assertEqual(c.post("/login", data={"nome": "Anna", "password": "no"}).status_code, 401)
-        r = c.post("/login", data={"nome": "Anna", "password": "prova-anna"})
+            self.assertEqual(c.post("/login", data={"parola": "no"}).status_code, 401)
+        r = c.post("/login", data={"parola": "prova-anna"})
         self.assertEqual(r.status_code, 429)
 
-    def test_cambio_password_scollega(self):
+    def test_cambio_parola_scollega(self):
         con = apri_db(self.tmp.name)
         salva_utente(con, "admin", "Anna", "nuova-password")
         con.close()
+        self.assertEqual(self.anna.get("/api/messaggi").status_code, 401)
+
+    def test_admin_cancella(self):
+        b = io.BytesIO()
+        Image.new("RGB", (9, 9)).save(b, "PNG")
+        b.seek(0)
+        self.invia(self.beppe, foto=(b, "x.png"))
+        self.invia(self.beppe, testo="due")
+        prima = self.stato(self.beppe)["revisione"]
+        for url in ("/api/messaggi/1", "/api/messaggi"):
+            self.assertEqual(self.beppe.delete(url, headers=H).status_code, 403)
+            self.assertEqual(self.anna.delete(url).status_code, 403)
+        self.assertEqual(self.anna.delete("/api/messaggi/1", headers=H).status_code, 200)
+        s = self.stato(self.beppe)
+        self.assertEqual([m["id"] for m in s["messaggi"]], [2])
+        self.assertNotEqual(s["revisione"], prima)
+        self.assertEqual(list((Path(self.tmp.name) / "foto").iterdir()), [])
+        self.anna.delete("/api/messaggi", headers=H)
+        self.assertEqual(self.stato(self.beppe)["messaggi"], [])
+
+    def controllo(self, c, **d):
+        base = {"nome_admin": "Anna", "nome_destinatario": "Beppe"}
+        return c.post("/api/controllo", json=base | d, headers=H).status_code
+
+    def test_controllo(self):
+        self.assertEqual(self.controllo(self.beppe), 403)
+        for sbagliato in ({"parola_admin": "ab"}, {"parola_destinatario": "PROVA-ANNA"},
+                          {"parola_admin": "uguale", "parola_destinatario": "UGUALE"},
+                          {"nome_admin": ""}, {"nome_admin": "beppe"}):
+            self.assertEqual(self.controllo(self.anna, **sbagliato), 400, sbagliato)
+        self.assertEqual(self.controllo(self.anna, nome_admin="Beppe", nome_destinatario="Anna",
+                                        parola_admin="nuova", parola_destinatario="altra"), 200)
+        self.assertEqual(self.anna.get("/api/messaggi").status_code, 200)
+        self.assertEqual(self.beppe.get("/api/messaggi").status_code, 401)
+        self.entra("NUOVA")
+
+    def test_solo_il_login_scrive_il_cookie(self):
+        self.assertNotIn("Set-Cookie", self.anna.get("/api/messaggi").headers)
+        self.anna.post("/api/esci", headers=H)
         self.assertEqual(self.anna.get("/api/messaggi").status_code, 401)
 
 

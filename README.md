@@ -6,6 +6,8 @@ messaggi, link e foto su un cellulare a conchiglia rosa.
 - ✓ inviato · ✓✓ consegnato · ✓✓ **blu** letto (la conversazione è stata aperta davvero)
 - Foto nella chat, ingrandite toccandole
 - Si scrive con i tasti del telefonino (`#` cambia abc/ABC/123) o toccando il testo con la tastiera normale
+- Solo due persone: si entra con una **parola segreta**, che decide anche il ruolo (maiuscole e minuscole non contano)
+- L'admin ha il menu **Controllo**: nomi, parole segrete, svuota chat. Può anche cancellare ogni messaggio con la ×
 - Si installa dal browser con "Aggiungi a schermata Home"
 
 Flask + SQLite, nessun servizio esterno. I messaggi arrivano con un controllo ogni 3 secondi mentre
@@ -19,7 +21,7 @@ python -m venv .venv
 .venv\Scripts\python tools\demo.py
 ```
 
-Apri <http://localhost:5055>. Utenti di prova in `tools/demo.py`; per usarli insieme apri il secondo in
+Apri <http://localhost:5055>. Parole segrete di prova in `tools/demo.py`; per usarli insieme apri il secondo in
 una finestra in incognito. Test: `.venv\Scripts\python -m unittest discover tests`.
 
 ## Pubblicarlo su PythonAnywhere
@@ -36,7 +38,8 @@ Sostituisci `UTENTE` con il tuo nome utente PythonAnywhere.
    python3 --version
    ```
 
-   `crea_utenti.py` chiede nomi e password dei due utenti.
+   `crea_utenti.py` chiede nome e parola segreta delle due persone. Le parole si salvano solo
+   cifrate in `dati/`: non scriverle nel codice, la repo è pubblica.
 2. **Web → Add a new web app → Manual configuration**, con la stessa versione di Python stampata sopra.
 3. Nella pagina **Web** imposta:
    - Source code: `/home/UTENTE/clappy`
@@ -53,7 +56,8 @@ Sostituisci `UTENTE` con il tuo nome utente PythonAnywhere.
 5. **Reload**, poi apri `https://UTENTE.pythonanywhere.com`.
 
 Aggiornare: `cd ~/clappy && git pull`, poi **Reload**.
-Cambiare una password: riesegui `crea_utenti.py` (scollega i telefoni già connessi).
+Cambiare una parola segreta: menu **Controllo**, oppure riesegui `crea_utenti.py`. Chi usava la vecchia
+parola viene scollegato.
 
 ## Dati
 

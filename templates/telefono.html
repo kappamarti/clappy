@@ -12,6 +12,7 @@
   <button type="button" data-voce="scrivi">Scrivi</button>
   <button type="button" data-voce="foto">Invia foto</button>
   <button type="button" data-voce="suoni" id="voce-suoni"></button>
+  {% if io.ruolo == 'admin' %}<button type="button" data-voce="controllo">Controllo</button>{% endif %}
   <button type="button" data-voce="esci">Spegni (esci)</button>
 </section>
 <section class="schermo chat" data-schermo="chat" hidden>
@@ -24,7 +25,19 @@
   <textarea id="testo" maxlength="2000" aria-label="Messaggio" placeholder="Scrivi..."></textarea>
   <p id="errore" role="alert"></p>
 </section>
+{% if io.ruolo == 'admin' %}
+<section class="schermo controllo" data-schermo="controllo" hidden>
+  <form id="controllo" autocomplete="off">
+    <label>Il tuo nome<input name="nome_admin" maxlength="20" value="{{ io.nome }}"></label>
+    <label>Nome destinatario<input name="nome_destinatario" maxlength="20" value="{{ altro }}"></label>
+    <label>Nuova parola admin<input name="parola_admin" maxlength="100" placeholder="Non cambiare"></label>
+    <label>Nuova parola destinatario<input name="parola_destinatario" maxlength="100" placeholder="Non cambiare"></label>
+    <p id="esito" role="alert"></p>
+    <button type="button" id="svuota">Svuota chat</button>
+  </form>
+</section>
+{% endif %}
 <section class="schermo visore" data-schermo="visore" hidden><img id="foto-grande" alt="Foto ricevuta"></section>
 <input type="file" id="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
 {% endblock %}
-{% block script %}<script id="app" src="{{ url_for('static', filename='telefono.js') }}" data-altro="{{ altro }}"></script>{% endblock %}
+{% block script %}<script id="app" src="{{ url_for('static', filename='telefono.js') }}" data-altro="{{ altro }}" data-ruolo="{{ io.ruolo }}"></script>{% endblock %}

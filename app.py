@@ -14,6 +14,9 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE = Path(__file__).resolve().parent
 MAX_TESTO = 2000
+MAX_NOME = 20
+MIN_PAROLA, MAX_PAROLA = 3, 100
+NOMI = {"admin": "Admin", "destinatario": "Destinatario"}
 MAX_LATO_FOTO = 1600
 PAGINA = 100
 MAX_TENTATIVI, FINESTRA_TENTATIVI = 10, 15 * 60
@@ -34,6 +37,9 @@ CREATE TABLE IF NOT EXISTS messaggi (
     foto TEXT,
     creato REAL NOT NULL
 );
+-- Cresce a ogni cancellazione: dice ai telefoni di ricaricare la conversazione.
+CREATE TABLE IF NOT EXISTS revisione (id INTEGER PRIMARY KEY CHECK (id = 1), numero INTEGER NOT NULL);
+INSERT OR IGNORE INTO revisione VALUES (1, 0);
 CREATE TABLE IF NOT EXISTS tentativi (ip TEXT NOT NULL, quando REAL NOT NULL);
 """
 
@@ -54,6 +60,7 @@ def prepara_dati(dati):
     (dati / "foto").mkdir(parents=True, exist_ok=True)
     con = apri_db(dati)
     con.executescript(SCHEMA)
+    con.commit()
     con.close()
     chiave = dati / "chiave_segreta"
     if not chiave.exists():
@@ -69,11 +76,34 @@ def prepara_dati(dati):
     return chiave.read_text().strip()
 
 
-def salva_utente(con, ruolo, nome, password):
+def normalizza(parola):
+    """Maiuscole e minuscole sono uguali: sui tasti del telefonino e' piu' comodo."""
+    return " ".join(parola.split()).upper()
+
+
+def di_chi_e(con, parola):
+    """L'utente a cui appartiene la parola segreta, oppure None."""
+    trovato = None
+    for u in con.execute("SELECT * FROM utenti").fetchall():
+        if check_password_hash(u["password"], normalizza(parola)):
+            trovato = u
+    return trovato
+
+
+def errore_parola(con, ruolo, parola):
+    if not MIN_PAROLA <= len(normalizza(parola)) <= MAX_PAROLA:
+        return f"Parola: minimo {MIN_PAROLA} lettere"
+    altro = di_chi_e(con, parola)
+    if altro and altro["ruolo"] != ruolo:
+        return "Le due parole devono essere diverse"
+    return None
+
+
+def salva_utente(con, ruolo, nome, parola):
     con.execute(
         """INSERT INTO utenti (ruolo, nome, password) VALUES (?, ?, ?)
            ON CONFLICT(ruolo) DO UPDATE SET nome = excluded.nome, password = excluded.password""",
-        (ruolo, nome, generate_password_hash(password)))
+        (ruolo, nome, generate_password_hash(normalizza(parola))))
     con.commit()
 
 
@@ -88,6 +118,8 @@ def create_app(dati=None):
         # Su PythonAnywhere il sito e' in HTTPS; in locale no.
         SESSION_COOKIE_SECURE="PYTHONANYWHERE_DOMAIN" in os.environ,
         PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 90,
+        # Altrimenti una richiesta in corso durante l'uscita rimetterebbe il cookie.
+        SESSION_REFRESH_EACH_REQUEST=False,
     )
 
     def db():
@@ -106,7 +138,7 @@ def create_app(dati=None):
         g.io = None
         if request.endpoint != "static" and session.get("uid"):
             g.io = db().execute("SELECT * FROM utenti WHERE id = ?", (session["uid"],)).fetchone()
-            # Cambiare la password scollega i telefoni gia' connessi.
+            # Cambiare la parola segreta scollega i telefoni gia' connessi.
             if g.io and session.get("v") != g.io["password"][-12:]:
                 g.io = None
 
@@ -126,8 +158,16 @@ def create_app(dati=None):
             if g.io is None:
                 return jsonify(errore="Accesso scaduto"), 401
             # Header che un form di un altro sito non puo' inviare (anti-CSRF).
-            if request.method == "POST" and request.headers.get("X-Clappy") != "1":
+            if request.method != "GET" and request.headers.get("X-Clappy") != "1":
                 return jsonify(errore="Richiesta non valida"), 403
+            return f(*a, **k)
+        return dentro
+
+    def solo_admin(f):
+        @wraps(f)
+        def dentro(*a, **k):
+            if g.io["ruolo"] != "admin":
+                return jsonify(errore="Solo l'admin puo' farlo"), 403
             return f(*a, **k)
         return dentro
 
@@ -154,12 +194,11 @@ def create_app(dati=None):
         if falliti >= MAX_TENTATIVI:
             con.commit()
             return render_template("login.html", errore="SIM bloccata. Riprova fra 15 min"), 429
-        u = con.execute("SELECT * FROM utenti WHERE nome = ?",
-                        (request.form.get("nome", "").strip(),)).fetchone()
-        if u is None or not check_password_hash(u["password"], request.form.get("password", "")):
+        u = di_chi_e(con, request.form.get("parola", "")[:MAX_PAROLA])
+        if u is None:
             con.execute("INSERT INTO tentativi VALUES (?, ?)", (ip, ora))
             con.commit()
-            return render_template("login.html", errore="Nome o password errati"), 401
+            return render_template("login.html", errore="Parola sbagliata"), 401
         con.execute("DELETE FROM tentativi WHERE ip = ?", (ip,))
         con.commit()
         session.clear()
@@ -218,7 +257,8 @@ def create_app(dati=None):
             (g.io["letto_id"], g.io["id"])).fetchone()[0]
         return jsonify(messaggi=[in_json(m) for m in righe], altri=len(righe) == PAGINA,
                        consegnato=altro["consegnato_id"] if altro else 0,
-                       letto=altro["letto_id"] if altro else 0, non_letti=non_letti)
+                       letto=altro["letto_id"] if altro else 0, non_letti=non_letti,
+                       revisione=con.execute("SELECT numero FROM revisione").fetchone()[0])
 
     @app.post("/api/letto")
     @api
@@ -262,6 +302,67 @@ def create_app(dati=None):
                      (g.io["id"], testo, nome, time.time()))
         db().commit()
         return jsonify(ok=True), 201
+
+    def cancella(condizione="", valori=()):
+        con = db()
+        foto_tolte = con.execute(
+            f"SELECT foto FROM messaggi {condizione}", valori).fetchall()
+        con.execute(f"DELETE FROM messaggi {condizione}", valori)
+        con.execute("UPDATE revisione SET numero = numero + 1")
+        con.commit()
+        for riga in foto_tolte:
+            if riga["foto"]:
+                try:
+                    (dati / "foto" / riga["foto"]).unlink(missing_ok=True)
+                except OSError:
+                    app.logger.warning("Foto non cancellata: %s", riga["foto"])
+        return jsonify(ok=True)
+
+    @app.delete("/api/messaggi/<int:mid>")
+    @api
+    @solo_admin
+    def cancella_messaggio(mid):
+        return cancella("WHERE id = ?", (mid,))
+
+    @app.delete("/api/messaggi")
+    @api
+    @solo_admin
+    def svuota_chat():
+        return cancella()
+
+    @app.post("/api/controllo")
+    @api
+    @solo_admin
+    def controllo():
+        """Cambia nomi e parole segrete. Una parola lasciata vuota resta com'e'."""
+        con, d = db(), request.get_json(silent=True) or {}
+        nuovi, parole = {}, {}
+        for ruolo in NOMI:
+            nome, parola = d.get(f"nome_{ruolo}"), d.get(f"parola_{ruolo}", "")
+            if not isinstance(nome, str) or not isinstance(parola, str):
+                abort(400)
+            nuovi[ruolo] = nome.strip()
+            if not 0 < len(nuovi[ruolo]) <= MAX_NOME:
+                return jsonify(errore=f"Nome: da 1 a {MAX_NOME} lettere"), 400
+            if parola.strip():
+                if errore := errore_parola(con, ruolo, parola):
+                    return jsonify(errore=errore), 400
+                parole[ruolo] = normalizza(parola)
+        if nuovi["admin"].lower() == nuovi["destinatario"].lower():
+            return jsonify(errore="I due nomi devono essere diversi"), 400
+        if len(parole) == 2 and len(set(parole.values())) == 1:
+            return jsonify(errore="Le due parole devono essere diverse"), 400
+        # Nomi provvisori, cosi' si possono anche scambiare fra loro.
+        con.execute("UPDATE utenti SET nome = '?' || id")
+        for ruolo in NOMI:
+            con.execute("UPDATE utenti SET nome = ? WHERE ruolo = ?", (nuovi[ruolo], ruolo))
+            if ruolo in parole:
+                impronta = generate_password_hash(parole[ruolo])
+                con.execute("UPDATE utenti SET password = ? WHERE ruolo = ?", (impronta, ruolo))
+                if ruolo == "admin":
+                    session["v"] = impronta[-12:]  # chi sta cambiando resta collegato
+        con.commit()
+        return jsonify(ok=True)
 
     @app.get("/foto/<nome>")
     def foto(nome):
