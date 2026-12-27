@@ -5,8 +5,8 @@ const Tasti = (() => {
     1: '.,?!\'"-()1', 2: 'abcàáä2', 3: 'defèé3', 4: 'ghiìí4', 5: 'jkl5', 6: 'mnoòóöñ6',
     7: 'pqrs7', 8: 'tuvùúü8', 9: 'wxyz9', 0: ' 0', '*': '@/:;_&%€+=#*',
   };
-  // Abc = maiuscola automatica. Le parole segrete sono sempre maiuscole.
-  const MODI = ['Abc', 'abc', 'ABC', '123'], MODI_PAROLA = ['ABC', '123'];
+  // Abc = maiuscola automatica solo all'inizio.
+  const MODI = ['Abc', 'abc', 'ABC', '123'];
   // Dove va la maiuscola automatica: a inizio frase, oppure a inizio di ogni nome.
   const INIZIO = { frasi: /(^|[.!?]\s+|\n\s*)$/, nomi: /(^|\s)$/ };
   let audio = null, modo = 'Abc', ultimo = null;
@@ -65,35 +65,28 @@ const Tasti = (() => {
     audio = null;
   }
 
-  const soloMaiuscole = (campo) => campo.dataset.maiuscole === 'tutto';
-  function modoDi(campo) {
-    return soloMaiuscole(campo) && modo !== '123' ? 'ABC' : modo;
-  }
-  const annunciaModo = (campo) =>
-    document.dispatchEvent(new CustomEvent('modo', { detail: modoDi(campo) }));
+  const annunciaModo = () => document.dispatchEvent(new CustomEvent('modo', { detail: modo }));
 
   function scrivi(campo, tasto) {
     if (tasto === '#') {
-      const giroModi = soloMaiuscole(campo) ? MODI_PAROLA : MODI;
-      modo = giroModi[(giroModi.indexOf(modoDi(campo)) + 1) % giroModi.length];
+      modo = MODI[(MODI.indexOf(modo) + 1) % MODI.length];
       ultimo = null;
-      annunciaModo(campo);
+      annunciaModo();
       return;
     }
-    const attuale = modoDi(campo);
     const giro = LETTERE[tasto], ora = Date.now();
     if (!giro) return;
     let inizio = campo.selectionStart, fine = campo.selectionEnd, i = 0;
-    if (attuale !== '123' && ultimo && ultimo.campo === campo && ultimo.tasto === tasto
+    if (modo !== '123' && ultimo && ultimo.campo === campo && ultimo.tasto === tasto
         && ora - ultimo.ora < 1000 && inizio === fine && campo.value.length === ultimo.lunghezza
         && inizio === ultimo.pos) {
       i = (ultimo.i + 1) % giro.length;
       inizio -= 1;
     } else if (campo.maxLength > 0 && campo.value.length - (fine - inizio) >= campo.maxLength) return;
-    let c = attuale === '123' ? tasto : giro[i];
-    const automatica = attuale === 'Abc'
+    let c = modo === '123' ? tasto : giro[i];
+    const automatica = modo === 'Abc'
       && (INIZIO[campo.dataset.maiuscole] ?? INIZIO.frasi).test(campo.value.slice(0, inizio));
-    if (attuale === 'ABC' || automatica) c = c.toUpperCase();
+    if (modo === 'ABC' || automatica) c = c.toUpperCase();
     campo.setRangeText(c, inizio, fine, 'end');
     ultimo = { campo, tasto, i, ora, pos: campo.selectionStart, lunghezza: campo.value.length };
     campo.dispatchEvent(new Event('input', { bubbles: true }));

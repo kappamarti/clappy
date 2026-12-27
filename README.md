@@ -5,7 +5,8 @@ messaggi, link e foto su un cellulare a conchiglia rosa.
 
 - ✓ inviato · ✓✓ consegnato · ✓✓ **blu** letto (la conversazione è stata aperta davvero)
 - Foto nella chat, ingrandite toccandole
-- Si scrive con i tasti del telefonino (`#` cambia Abc/abc/ABC/123; con Abc la maiuscola a inizio frase è automatica): la tastiera dello smartphone non si apre
+- Si scrive con i tasti del telefonino (`#` cambia Abc/abc/ABC/123; con Abc la maiuscola a inizio frase è automatica): la tastiera dello smartphone
+  si apre solo all'admin, toccando il testo
 - Quando il destinatario apre l'app il telefono "si accende" con foto e musichetta. La foto si carica da
   **Controllo → Foto di accensione** e resta in `dati/`, fuori dalla repo
 - Solo due persone: si entra con una **parola segreta**, che decide anche il ruolo (maiuscole e minuscole non contano)

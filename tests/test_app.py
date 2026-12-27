@@ -136,6 +136,10 @@ class TestClappy(unittest.TestCase):
         self.controllo(self.anna, nome_destinatario=" beppe de luca ")
         self.assertIn("Beppe De Luca", self.anna.get("/").get_data(as_text=True))
 
+    def test_tastiera_dello_smartphone_solo_per_admin(self):
+        self.assertNotIn('inputmode="none"', self.anna.get("/").get_data(as_text=True))
+        self.assertIn('inputmode="none"', self.beppe.get("/").get_data(as_text=True))
+
     def test_solo_il_login_scrive_il_cookie(self):
         self.assertNotIn("Set-Cookie", self.anna.get("/api/messaggi").headers)
         self.anna.post("/api/esci", headers=H)

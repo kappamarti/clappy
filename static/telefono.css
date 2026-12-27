@@ -138,7 +138,6 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 .nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Solo per chi scrive dal computer: i tasti di Clappy mettono gia' le maiuscole */
-[data-maiuscole=tutto]:not(:placeholder-shown) { text-transform: uppercase; }
 [data-maiuscole=nomi] { text-transform: capitalize; }
 
 /* Accensione: copre tutto lo schermo */

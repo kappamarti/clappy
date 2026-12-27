@@ -48,7 +48,13 @@ function scegli(i) {
 
 async function apri(nome) {
   if (nome === 'chat') mostra('chat');
-  else if (nome === 'scrivi') { mostra('scrivi'); Tasti.annunciaModo(testo); testo.focus(); }
+  else if (nome === 'scrivi') {
+    mostra('scrivi');
+    Tasti.annunciaModo();
+    // L'admin puo' usare la tastiera dello smartphone: si apre solo toccando il testo,
+    // cosi' non copre i tasti di Clappy.
+    if (!ADMIN || matchMedia('(hover: hover)').matches) testo.focus();
+  }
   else if (nome === 'foto') file.click();
   else if (nome === 'controllo') mostra('controllo');
   else if (nome === 'elimina') eliminaChat();
@@ -314,7 +320,7 @@ function allega(nuova) {
 $('allega').addEventListener('click', () => { if (!invioInCorso) file.click(); });
 $('togli').addEventListener('click', () => { if (!invioInCorso) allega(null); });
 file.addEventListener('change', () => {
-  if (file.files[0]) { $('errore').textContent = ''; allega(file.files[0]); mostra('scrivi'); Tasti.annunciaModo(testo); }
+  if (file.files[0]) { $('errore').textContent = ''; allega(file.files[0]); mostra('scrivi'); Tasti.annunciaModo(); }
   file.value = '';
 });
 testo.addEventListener('paste', (e) => {
@@ -391,7 +397,7 @@ async function salvaControllo() {
 }
 if (ADMIN) {
   $('controllo').addEventListener('focusin', (e) => {
-    if (e.target.matches('input')) Tasti.annunciaModo(e.target);
+    if (e.target.matches('input')) Tasti.annunciaModo();
   });
   $('controllo').addEventListener('submit', (e) => { e.preventDefault(); salvaControllo(); });
   $('controllo').addEventListener('keydown', (e) => {

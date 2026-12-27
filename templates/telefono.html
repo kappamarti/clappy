@@ -23,16 +23,16 @@
 <section class="schermo scrivi" data-schermo="scrivi" hidden>
   <div class="barra"><span id="modo">Abc</span><button type="button" id="allega">+ Foto</button><span id="contatore">0</span></div>
   <div class="allegato" id="allegato" hidden><img id="anteprima" alt="Foto da inviare"><button type="button" id="togli">Togli</button></div>
-  <textarea id="testo" inputmode="none" maxlength="2000" aria-label="Messaggio" placeholder="Scrivi..."></textarea>
+  <textarea id="testo" {% if io.ruolo == 'admin' %}enterkeyhint="send"{% else %}inputmode="none"{% endif %} maxlength="2000" aria-label="Messaggio" placeholder="Scrivi..."></textarea>
   <p id="errore" role="alert"></p>
 </section>
 {% if io.ruolo == 'admin' %}
 <section class="schermo controllo" data-schermo="controllo" hidden>
   <form id="controllo" autocomplete="off">
-    <label>Il tuo nome<input inputmode="none" data-maiuscole="nomi" name="nome_admin" maxlength="20" value="{{ io.nome }}"></label>
-    <label>Nome destinatario<input inputmode="none" data-maiuscole="nomi" name="nome_destinatario" maxlength="20" value="{{ altro }}"></label>
-    <label>Nuova parola admin<input inputmode="none" autocapitalize="none" spellcheck="false" data-maiuscole="tutto" name="parola_admin" maxlength="100" placeholder="Non cambiare"></label>
-    <label>Nuova parola destinatario<input inputmode="none" autocapitalize="none" spellcheck="false" data-maiuscole="tutto" name="parola_destinatario" maxlength="100" placeholder="Non cambiare"></label>
+    <label>Il tuo nome<input autocapitalize="words" data-maiuscole="nomi" name="nome_admin" maxlength="20" value="{{ io.nome }}"></label>
+    <label>Nome destinatario<input autocapitalize="words" data-maiuscole="nomi" name="nome_destinatario" maxlength="20" value="{{ altro }}"></label>
+    <label>Nuova parola admin<input autocapitalize="none" spellcheck="false" name="parola_admin" maxlength="100" placeholder="Non cambiare"></label>
+    <label>Nuova parola destinatario<input autocapitalize="none" spellcheck="false" name="parola_destinatario" maxlength="100" placeholder="Non cambiare"></label>
     <button type="button" class="largo" id="cambia-avvio">Foto di accensione</button>
     <p id="esito" role="alert"></p>
   </form>
