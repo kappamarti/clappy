@@ -51,6 +51,7 @@ async function apri(nome) {
   else if (nome === 'scrivi') { mostra('scrivi'); Tasti.annunciaModo(testo); testo.focus(); }
   else if (nome === 'foto') file.click();
   else if (nome === 'controllo') mostra('controllo');
+  else if (nome === 'elimina') eliminaChat();
   else if (nome === 'suoni') { Tasti.cambiaMuto(); scriviSuoni(); }
   else if (nome === 'esci') {
     try { await chiama('/api/esci', { method: 'POST' }); location.href = '/login'; } catch { senzaRete(true); }
@@ -265,7 +266,8 @@ function creaMessaggio(m, quando) {
     const x = el('button', 'cancella', '×');
     x.type = 'button';
     x.setAttribute('aria-label', 'Cancella messaggio');
-    conConferma(x, 'Cancellare?', () => chiama('/api/messaggi/' + m.id, { method: 'DELETE' }));
+    const cancella = conConferma(x, 'Cancellare?', () => chiama('/api/messaggi/' + m.id, { method: 'DELETE' }));
+    x.addEventListener('click', () => { Tasti.click(); cancella(); });
     piede.prepend(x);
   }
   div.append(piede);
@@ -350,8 +352,8 @@ function conConferma(bottone, domanda, azione) {
   const normale = bottone.textContent;
   let attesa = 0;
   const ripristina = () => { attesa = 0; bottone.textContent = normale; bottone.classList.remove('conferma'); };
-  bottone.addEventListener('click', async () => {
-    Tasti.click();
+  return async () => {
+    if (bottone.disabled) return;
     if (!attesa) {
       bottone.textContent = domanda;
       bottone.classList.add('conferma');
@@ -363,8 +365,12 @@ function conConferma(bottone, domanda, azione) {
     bottone.disabled = true;
     try { await azione(); await aggiorna(); } catch { senzaRete(true); }
     bottone.disabled = false;
-  });
+  };
 }
+const eliminaChat = ADMIN && conConferma($('elimina'), 'Eliminare tutto?', async () => {
+  await chiama('/api/messaggi', { method: 'DELETE' });
+  mostra('chat');
+});
 
 let salvataggio = false;
 async function salvaControllo() {
@@ -390,10 +396,6 @@ if (ADMIN) {
   $('controllo').addEventListener('submit', (e) => { e.preventDefault(); salvaControllo(); });
   $('controllo').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); salvaControllo(); }
-  });
-  conConferma($('svuota'), 'Cancellare tutto?', async () => {
-    await chiama('/api/messaggi', { method: 'DELETE' });
-    $('esito').textContent = 'Chat svuotata';
   });
 }
 

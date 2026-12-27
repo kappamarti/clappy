@@ -9,7 +9,8 @@ messaggi, link e foto su un cellulare a conchiglia rosa.
 - Quando il destinatario apre l'app il telefono "si accende" con foto e musichetta. La foto si carica da
   **Controllo → Foto di accensione** e resta in `dati/`, fuori dalla repo
 - Solo due persone: si entra con una **parola segreta**, che decide anche il ruolo (maiuscole e minuscole non contano)
-- L'admin ha il menu **Controllo**: nomi, parole segrete, svuota chat. Può anche cancellare ogni messaggio con la ×
+- L'admin ha il menu **Controllo**: nomi, parole segrete, foto di accensione. Solo l'admin può eliminare: un messaggio
+  con la ×, tutta la chat con **Menu → Elimina chat**
 - Si installa dal browser con "Aggiungi a schermata Home"
 
 Flask + SQLite, nessun servizio esterno. I messaggi arrivano con un controllo ogni 3 secondi mentre

@@ -12,7 +12,8 @@
   <button type="button" data-voce="scrivi">Scrivi</button>
   <button type="button" data-voce="foto">Invia foto</button>
   <button type="button" data-voce="suoni" id="voce-suoni"></button>
-  {% if io.ruolo == 'admin' %}<button type="button" data-voce="controllo">Controllo</button>{% endif %}
+  {% if io.ruolo == 'admin' %}<button type="button" data-voce="controllo">Controllo</button>
+  <button type="button" data-voce="elimina" id="elimina">Elimina chat</button>{% endif %}
   <button type="button" data-voce="esci">Spegni (esci)</button>
 </section>
 <section class="schermo chat" data-schermo="chat" hidden>
@@ -34,7 +35,6 @@
     <label>Nuova parola destinatario<input inputmode="none" autocapitalize="none" spellcheck="false" data-maiuscole="tutto" name="parola_destinatario" maxlength="100" placeholder="Non cambiare"></label>
     <button type="button" class="largo" id="cambia-avvio">Foto di accensione</button>
     <p id="esito" role="alert"></p>
-    <button type="button" class="largo" id="svuota">Svuota chat</button>
   </form>
 </section>
 {% endif %}

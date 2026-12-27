@@ -126,7 +126,7 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 .controllo p:empty { display: none; }
 .controllo .largo { padding: 9px; border-radius: 11px; background: #fff; color: #b8006c; font-weight: 700; }
 .msg .cancella { margin-right: auto; padding: 2px 9px; font-size: 16px; line-height: 1.2; border-radius: 9px; color: #765478; }
-.cancella.conferma, #svuota.conferma { background: #b8006c; color: #fff; }
+.cancella.conferma, .menu button.conferma { background: #b8006c; color: #fff; }
 .msg .cancella.conferma { font-size: 13px; font-weight: 700; }
 
 .visore { display: grid; place-items: center; }
