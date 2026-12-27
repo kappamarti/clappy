@@ -5,7 +5,9 @@ messaggi, link e foto su un cellulare a conchiglia rosa.
 
 - ✓ inviato · ✓✓ consegnato · ✓✓ **blu** letto (la conversazione è stata aperta davvero)
 - Foto nella chat, ingrandite toccandole
-- Si scrive con i tasti del telefonino (`#` cambia abc/ABC/123) o toccando il testo con la tastiera normale
+- Si scrive con i tasti del telefonino (`#` cambia abc/ABC/123): la tastiera dello smartphone non si apre
+- Quando il destinatario apre l'app il telefono "si accende" con foto e musichetta. La foto si carica da
+  **Controllo → Foto di accensione** e resta in `dati/`, fuori dalla repo
 - Solo due persone: si entra con una **parola segreta**, che decide anche il ruolo (maiuscole e minuscole non contano)
 - L'admin ha il menu **Controllo**: nomi, parole segrete, svuota chat. Può anche cancellare ogni messaggio con la ×
 - Si installa dal browser con "Aggiungi a schermata Home"

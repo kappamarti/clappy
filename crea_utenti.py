@@ -1,7 +1,7 @@
 """Imposta nomi e parole segrete delle due persone. Uso: python crea_utenti.py
 Si puo' rieseguire per cambiarle; i messaggi restano."""
-from app import (MAX_NOME, NOMI, apri_db, cartella_dati, errore_parola, prepara_dati,
-                 salva_utente)
+from app import (MAX_NOME, NOMI, apri_db, cartella_dati, errore_parola, maiuscole,
+                 prepara_dati, salva_utente)
 
 if __name__ == "__main__":
     prepara_dati(cartella_dati())
@@ -10,7 +10,7 @@ if __name__ == "__main__":
         riga = con.execute("SELECT nome FROM utenti WHERE ruolo = ?", (ruolo,)).fetchone()
         attuale = riga["nome"] if riga else predefinito
         while True:
-            nome = input(f"Nome {ruolo} [{attuale}]: ").strip()[:MAX_NOME] or attuale
+            nome = maiuscole(input(f"Nome {ruolo} [{attuale}]: ")[:MAX_NOME]) or attuale
             altro = con.execute("SELECT 1 FROM utenti WHERE nome = ? AND ruolo != ?",
                                 (nome, ruolo)).fetchone()
             if not altro:

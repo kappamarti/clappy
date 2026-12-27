@@ -22,22 +22,28 @@
 <section class="schermo scrivi" data-schermo="scrivi" hidden>
   <div class="barra"><span id="modo">abc</span><button type="button" id="allega">+ Foto</button><span id="contatore">0</span></div>
   <div class="allegato" id="allegato" hidden><img id="anteprima" alt="Foto da inviare"><button type="button" id="togli">Togli</button></div>
-  <textarea id="testo" maxlength="2000" aria-label="Messaggio" placeholder="Scrivi..."></textarea>
+  <textarea id="testo" inputmode="none" maxlength="2000" aria-label="Messaggio" placeholder="Scrivi..."></textarea>
   <p id="errore" role="alert"></p>
 </section>
 {% if io.ruolo == 'admin' %}
 <section class="schermo controllo" data-schermo="controllo" hidden>
   <form id="controllo" autocomplete="off">
-    <label>Il tuo nome<input name="nome_admin" maxlength="20" value="{{ io.nome }}"></label>
-    <label>Nome destinatario<input name="nome_destinatario" maxlength="20" value="{{ altro }}"></label>
-    <label>Nuova parola admin<input name="parola_admin" maxlength="100" placeholder="Non cambiare"></label>
-    <label>Nuova parola destinatario<input name="parola_destinatario" maxlength="100" placeholder="Non cambiare"></label>
+    <label>Il tuo nome<input inputmode="none" class="nome" name="nome_admin" maxlength="20" value="{{ io.nome }}"></label>
+    <label>Nome destinatario<input inputmode="none" class="nome" name="nome_destinatario" maxlength="20" value="{{ altro }}"></label>
+    <label>Nuova parola admin<input inputmode="none" autocapitalize="none" spellcheck="false" name="parola_admin" maxlength="100" placeholder="Non cambiare"></label>
+    <label>Nuova parola destinatario<input inputmode="none" autocapitalize="none" spellcheck="false" name="parola_destinatario" maxlength="100" placeholder="Non cambiare"></label>
+    <button type="button" class="largo" id="cambia-avvio">Foto di accensione</button>
     <p id="esito" role="alert"></p>
-    <button type="button" id="svuota">Svuota chat</button>
+    <button type="button" class="largo" id="svuota">Svuota chat</button>
   </form>
 </section>
 {% endif %}
 <section class="schermo visore" data-schermo="visore" hidden><img id="foto-grande" alt="Foto ricevuta"></section>
+{% if io.ruolo == 'admin' %}<input type="file" id="file-avvio" accept="image/jpeg,image/png,image/gif,image/webp" hidden>{% endif %}
+<div class="avvio" id="avvio"{% if io.ruolo == 'admin' %} hidden{% endif %}>
+  <p id="spento" hidden>Premi un tasto<br>per accendere</p>
+  <div id="acceso" hidden><img id="foto-avvio" alt=""><span id="logo-avvio">Clappy</span></div>
+</div>
 <input type="file" id="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
 {% endblock %}
-{% block script %}<script id="app" src="{{ url_for('static', filename='telefono.js') }}" data-altro="{{ altro }}" data-ruolo="{{ io.ruolo }}"></script>{% endblock %}
+{% block script %}<script id="app" src="{{ url_for('static', filename='telefono.js') }}" data-altro="{{ altro }}" data-avvio="{{ avvio }}" data-ruolo="{{ io.ruolo }}"></script>{% endblock %}

@@ -36,6 +36,32 @@ const Tasti = (() => {
     if (!muto) navigator.vibrate?.([200, 100, 200]);
   }
 
+  function accensione() { // melodia originale, in stile telefonino
+    const note = [[659, 1], [784, 1], [988, 1], [1319, 2], [1175, 1], [988, 1], [1047, 2],
+      [880, 1], [1047, 1], [1319, 1], [1568, 2], [1480, 1], [1319, 1], [1568, 1], [1976, 4]];
+    let t = 0.15;
+    for (const [freq, tempi] of note) {
+      nota(freq, t, tempi * 0.15 - 0.03);
+      t += tempi * 0.15;
+    }
+    if (!muto) navigator.vibrate?.(250);
+  }
+
+  // I browser bloccano i suoni finche' non si tocca la pagina: qui si scopre se e' il caso.
+  async function audioPronto() {
+    if (muto) return true;
+    audio ??= new AudioContext();
+    if (audio.state !== 'running') {
+      await Promise.race([audio.resume().catch(() => {}), new Promise((r) => { setTimeout(r, 300); })]);
+    }
+    return audio.state === 'running';
+  }
+
+  function zitto() {
+    audio?.close();
+    audio = null;
+  }
+
   function scrivi(campo, tasto) {
     if (tasto === '#') {
       modo = (modo + 1) % MODI.length;
@@ -100,7 +126,7 @@ const Tasti = (() => {
   });
 
   return {
-    scrivi, cancella, suoneria, click,
+    scrivi, cancella, suoneria, click, accensione, audioPronto, zitto,
     get muto() { return muto; },
     cambiaMuto() {
       muto = !muto;

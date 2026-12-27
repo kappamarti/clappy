@@ -81,6 +81,11 @@ def normalizza(parola):
     return " ".join(parola.split()).upper()
 
 
+def maiuscole(nome):
+    """'anna maria' -> 'Anna Maria', senza toccare le altre lettere."""
+    return " ".join(p[0].upper() + p[1:] for p in nome.split())
+
+
 def di_chi_e(con, parola):
     """L'utente a cui appartiene la parola segreta, oppure None."""
     trovato = None
@@ -176,7 +181,11 @@ def create_app(dati=None):
         if g.io is None:
             return redirect(url_for("login"))
         altro = db().execute("SELECT nome FROM utenti WHERE id != ?", (g.io["id"],)).fetchone()
-        return render_template("telefono.html", io=g.io, altro=altro["nome"] if altro else "?")
+        foto_avvio = dati / "avvio.jpg"
+        avvio = (url_for("foto_di_avvio", v=foto_avvio.stat().st_mtime_ns)
+                 if foto_avvio.exists() else "")
+        return render_template("telefono.html", io=g.io, avvio=avvio,
+                               altro=altro["nome"] if altro else "?")
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
@@ -268,7 +277,7 @@ def create_app(dati=None):
         avanza("letto_id", fino_a)
         return jsonify(ok=True)
 
-    def salva_foto(file):
+    def salva_foto(file, percorso):
         """Ricomprime sempre: verifica che sia un'immagine e toglie i metadati (GPS compreso)."""
         try:
             with Image.open(file.stream, formats=["JPEG", "PNG", "GIF", "WEBP"]) as img:
@@ -279,10 +288,9 @@ def create_app(dati=None):
                 sfondo = Image.new("RGB", img.size, "white")
                 sfondo.paste(img, mask=img.getchannel("A"))
         except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
-            return None
-        nome = uuid.uuid4().hex + ".jpg"
-        sfondo.save(dati / "foto" / nome, "JPEG", quality=85)
-        return nome
+            return False
+        sfondo.save(percorso, "JPEG", quality=85)
+        return True
 
     @app.post("/api/invia")
     @api
@@ -293,8 +301,8 @@ def create_app(dati=None):
             return jsonify(errore="Messaggio troppo lungo"), 400
         nome = None
         if file and file.filename:
-            nome = salva_foto(file)
-            if nome is None:
+            nome = uuid.uuid4().hex + ".jpg"
+            if not salva_foto(file, dati / "foto" / nome):
                 return jsonify(errore="Foto non valida"), 400
         if not testo and not nome:
             return jsonify(errore="Messaggio vuoto"), 400
@@ -341,7 +349,7 @@ def create_app(dati=None):
             nome, parola = d.get(f"nome_{ruolo}"), d.get(f"parola_{ruolo}", "")
             if not isinstance(nome, str) or not isinstance(parola, str):
                 abort(400)
-            nuovi[ruolo] = nome.strip()
+            nuovi[ruolo] = maiuscole(nome)
             if not 0 < len(nuovi[ruolo]) <= MAX_NOME:
                 return jsonify(errore=f"Nome: da 1 a {MAX_NOME} lettere"), 400
             if parola.strip():
@@ -363,6 +371,25 @@ def create_app(dati=None):
                     session["v"] = impronta[-12:]  # chi sta cambiando resta collegato
         con.commit()
         return jsonify(ok=True)
+
+    @app.post("/api/avvio")
+    @api
+    @solo_admin
+    def cambia_foto_di_avvio():
+        file, tmp = request.files.get("foto"), dati / f"avvio.{uuid.uuid4().hex}.tmp"
+        if not file or not salva_foto(file, tmp):
+            return jsonify(errore="Foto non valida"), 400
+        os.replace(tmp, dati / "avvio.jpg")
+        return jsonify(foto=url_for("foto_di_avvio", v=time.time_ns()))
+
+    @app.get("/avvio.jpg")
+    def foto_di_avvio():
+        if g.io is None:
+            abort(401)
+        r = send_from_directory(dati, "avvio.jpg", mimetype="image/jpeg", max_age=86400)
+        r.cache_control.public = False
+        r.cache_control.private = True
+        return r
 
     @app.get("/foto/<nome>")
     def foto(nome):

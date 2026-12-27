@@ -118,6 +118,24 @@ class TestClappy(unittest.TestCase):
         self.assertEqual(self.beppe.get("/api/messaggi").status_code, 401)
         self.entra("NUOVA")
 
+    def test_foto_di_avvio(self):
+        def png():
+            b = io.BytesIO()
+            Image.new("RGB", (20, 40)).save(b, "PNG")
+            b.seek(0)
+            return {"foto": (b, "x.png")}
+        self.assertEqual(self.beppe.post("/api/avvio", data=png(), headers=H).status_code, 403)
+        self.assertEqual(self.anna.post("/api/avvio", headers=H).status_code, 400)
+        url = self.anna.post("/api/avvio", data=png(), headers=H).get_json()["foto"]
+        with self.beppe.get(url) as r:
+            self.assertEqual(r.mimetype, "image/jpeg")
+        self.assertEqual(self.app.test_client().get(url).status_code, 401)
+        self.assertIn(b"/avvio.jpg?v=", self.beppe.get("/").data)
+
+    def test_maiuscole(self):
+        self.controllo(self.anna, nome_destinatario=" beppe de luca ")
+        self.assertIn("Beppe De Luca", self.anna.get("/").get_data(as_text=True))
+
     def test_solo_il_login_scrive_il_cookie(self):
         self.assertNotIn("Set-Cookie", self.anna.get("/api/messaggi").headers)
         self.anna.post("/api/esci", headers=H)
