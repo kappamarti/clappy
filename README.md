@@ -12,6 +12,8 @@ messaggi, link e foto su un cellulare a conchiglia rosa.
 - Solo due persone: si entra con una **parola segreta**, che decide anche il ruolo (maiuscole e minuscole non contano)
 - L'admin ha il menu **Controllo**: nomi, parole segrete, foto di accensione. Solo l'admin può eliminare: un messaggio
   con la ×, tutta la chat con **Menu → Elimina chat**
+- **Il mio regalo**: una traccia audio che solo l'admin carica e cambia (MP3, M4A, OGG, WAV, max 20 MB). Il pezzo
+  scelto fa anche da suono di notifica; senza traccia resta il bip classico
 - Si installa dal browser con "Aggiungi a schermata Home"
 
 Flask + SQLite, nessun servizio esterno. I messaggi arrivano con un controllo ogni 3 secondi mentre
@@ -65,7 +67,7 @@ parola viene scollegato.
 
 ## Dati
 
-Database, foto e chiave segreta stanno in `dati/`, esclusa da git: per un backup copia quella cartella.
+Database, foto, traccia audio e chiave segreta stanno in `dati/`, esclusa da git: per un backup copia quella cartella.
 I messaggi non sono cifrati sul server.
 
 ## Cambiare aspetto

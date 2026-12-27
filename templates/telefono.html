@@ -11,6 +11,7 @@
   <button type="button" data-voce="chat">Messaggi</button>
   <button type="button" data-voce="scrivi">Scrivi</button>
   <button type="button" data-voce="foto">Invia foto</button>
+  <button type="button" data-voce="regalo">Il mio regalo</button>
   <button type="button" data-voce="suoni" id="voce-suoni"></button>
   {% if io.ruolo == 'admin' %}<button type="button" data-voce="controllo">Controllo</button>
   <button type="button" data-voce="elimina" id="elimina">Elimina chat</button>{% endif %}
@@ -36,6 +37,28 @@
     <button type="button" class="largo" id="cambia-avvio">Foto di accensione</button>
     <p id="esito" role="alert"></p>
   </form>
+</section>
+{% endif %}
+<section class="schermo regalo" data-schermo="regalo" hidden>
+  <div class="disco" id="disco" aria-hidden="true"><svg><use href="#cuore"/></svg></div>
+  <p class="operatore" id="regalo-titolo"></p>
+  <p id="regalo-stato" aria-live="polite"></p>
+  <a id="regalo-link" target="_blank" rel="noopener noreferrer" hidden>Apri il link</a>
+  {% if io.ruolo == 'admin' %}<button type="button" class="pillola" id="modifica-regalo">Modifica</button>{% endif %}
+  <audio id="traccia" preload="none"></audio>
+</section>
+{% if io.ruolo == 'admin' %}
+<section class="schermo controllo" data-schermo="modregalo" hidden>
+  <form id="modregalo" autocomplete="off">
+    <label>Titolo<input name="titolo" maxlength="60"></label>
+    <button type="button" class="largo" id="scegli-traccia">Scegli file audio</button>
+    <label>Link (facoltativo)<input name="link" inputmode="url" maxlength="500" autocapitalize="none" spellcheck="false" placeholder="https://"></label>
+    <label>Notifica: inizia al secondo<input name="inizio" inputmode="decimal" data-numeri maxlength="6"></label>
+    <label>Notifica: dura secondi (1-15)<input name="durata" inputmode="decimal" data-numeri maxlength="4"></label>
+    <p id="esito-regalo" role="alert"></p>
+    <button type="button" class="largo" id="prova-notifica">Prova la notifica</button>
+  </form>
+  <input type="file" id="file-traccia" accept="audio/*,.mp3,.m4a,.ogg,.wav" hidden>
 </section>
 {% endif %}
 <section class="schermo visore" data-schermo="visore" hidden><img id="foto-grande" alt="Foto ricevuta"></section>

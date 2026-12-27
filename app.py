@@ -1,5 +1,7 @@
 """CLAPPY - messaggi fra un mittente (admin) e un destinatario, su un telefonino d'epoca."""
+import math
 import os
+import re
 import secrets
 import sqlite3
 import time
@@ -40,6 +42,11 @@ CREATE TABLE IF NOT EXISTS messaggi (
 -- Cresce a ogni cancellazione: dice ai telefoni di ricaricare la conversazione.
 CREATE TABLE IF NOT EXISTS revisione (id INTEGER PRIMARY KEY CHECK (id = 1), numero INTEGER NOT NULL);
 INSERT OR IGNORE INTO revisione VALUES (1, 0);
+-- La traccia di "Il mio regalo": inizio e durata scelgono il pezzo usato come notifica.
+CREATE TABLE IF NOT EXISTS regalo (
+    id INTEGER PRIMARY KEY CHECK (id = 1), titolo TEXT NOT NULL, link TEXT NOT NULL,
+    inizio REAL NOT NULL, durata REAL NOT NULL, tipo TEXT NOT NULL, versione INTEGER NOT NULL);
+INSERT OR IGNORE INTO regalo VALUES (1, '', '', 0, 5, '', 0);
 CREATE TABLE IF NOT EXISTS tentativi (ip TEXT NOT NULL, quando REAL NOT NULL);
 """
 
@@ -79,6 +86,19 @@ def prepara_dati(dati):
 def normalizza(parola):
     """Maiuscole e minuscole sono uguali: sui tasti del telefonino e' piu' comodo."""
     return " ".join(parola.split()).upper()
+
+
+def tipo_audio(testa):
+    """Riconosce il formato dai primi byte del file: del nome non ci si fida."""
+    if testa[:3] == b"ID3" or (len(testa) > 1 and testa[0] == 0xFF and testa[1] & 0xE0 == 0xE0):
+        return "audio/mpeg"
+    if testa[4:8] == b"ftyp":
+        return "audio/mp4"
+    if testa[:4] == b"OggS":
+        return "audio/ogg"
+    if testa[:4] == b"RIFF" and testa[8:12] == b"WAVE":
+        return "audio/wav"
+    return None
 
 
 def maiuscole(nome):
@@ -287,6 +307,7 @@ def create_app(dati=None):
         return jsonify(messaggi=[in_json(m) for m in righe], altri=len(righe) == PAGINA,
                        consegnato=altro["consegnato_id"] if altro else 0,
                        letto=altro["letto_id"] if altro else 0, non_letti=non_letti,
+                       regalo=con.execute("SELECT versione FROM regalo").fetchone()[0],
                        revisione=con.execute("SELECT numero FROM revisione").fetchone()[0])
 
     @app.post("/api/letto")
@@ -411,6 +432,58 @@ def create_app(dati=None):
         r.cache_control.private = True
         return r
 
+    @app.get("/api/regalo")
+    @api
+    def regalo():
+        r = db().execute("SELECT * FROM regalo").fetchone()
+        return jsonify(titolo=r["titolo"], link=r["link"], inizio=r["inizio"],
+                       durata=r["durata"], versione=r["versione"],
+                       traccia=url_for("traccia", v=r["versione"]) if r["tipo"] else "")
+
+    @app.post("/api/regalo")
+    @api
+    @solo_admin
+    def cambia_regalo():
+        titolo = request.form.get("titolo", "").strip()
+        link = request.form.get("link", "").strip()
+        if len(titolo) > 60:
+            return jsonify(errore="Titolo troppo lungo"), 400
+        if link and (len(link) > 500 or not re.match(r"https?://[^\s]+$", link, re.I)):
+            return jsonify(errore="Il link deve iniziare con https://"), 400
+        try:
+            inizio = float(request.form.get("inizio", "").replace(",", ".") or 0)
+            durata = float(request.form.get("durata", "").replace(",", ".") or 5)
+        except ValueError:
+            return jsonify(errore="Inizio e durata sono in secondi"), 400
+        if not (math.isfinite(inizio) and 0 <= inizio <= 3600 and 1 <= durata <= 15):
+            return jsonify(errore="Durata da 1 a 15 secondi"), 400
+        file, tipo = request.files.get("traccia"), None
+        if file and file.filename:
+            tipo = tipo_audio(file.stream.read(12))
+            if tipo is None:
+                return jsonify(errore="Serve un file MP3, M4A, OGG o WAV"), 400
+            file.stream.seek(0)
+            tmp = dati / f"regalo.{uuid.uuid4().hex}.tmp"
+            file.save(tmp)
+            os.replace(tmp, dati / "regalo.audio")
+        db().execute("""UPDATE regalo SET titolo = ?, link = ?, inizio = ?, durata = ?,
+                        tipo = COALESCE(?, tipo), versione = versione + 1""",
+                     (titolo, link, inizio, durata, tipo))
+        db().commit()
+        return jsonify(ok=True)
+
+    @app.get("/regalo/traccia")
+    def traccia():
+        if g.io is None:
+            abort(401)
+        tipo = db().execute("SELECT tipo FROM regalo").fetchone()[0]
+        if not tipo:
+            abort(404)
+        r = send_from_directory(dati, "regalo.audio", mimetype=tipo, max_age=86400)
+        r.cache_control.public = False
+        r.cache_control.private = True
+        return r
+
     @app.get("/foto/<nome>")
     def foto(nome):
         if g.io is None:
@@ -422,7 +495,7 @@ def create_app(dati=None):
 
     @app.errorhandler(413)
     def troppo_grande(_e):
-        return jsonify(errore="Foto troppo grande (max 20 MB)"), 413
+        return jsonify(errore="File troppo grande (max 20 MB)"), 413
 
     return app
 
